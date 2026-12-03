@@ -4,6 +4,7 @@ import './globals.css'
 import { Providers } from '@/components/Providers'
 import { cn } from "@/lib/utils";
 import { pageMetadata } from '@/lib/seo'
+import ClarityAnalytics from '@/components/ClarityAnalytics'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -55,6 +56,7 @@ export default function RootLayout({
           {/* Noise texture overlay — real element so pointer-events: none actually works on mobile */}
           <div className="noise-overlay" aria-hidden="true" />
         </Providers>
+        <ClarityAnalytics />
       </body>
     </html>
   )
