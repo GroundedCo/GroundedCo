@@ -123,9 +123,9 @@ function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick:
     <button
       type="button"
       onClick={onPick}
-      className="group flex flex-col overflow-hidden rounded-[2rem] border border-forest/10 bg-wool-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-forest/30 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+      className="group flex flex-col overflow-hidden rounded-[2rem] border border-white/60 bg-wool-white/75 text-left shadow-[0_24px_50px_-30px_rgba(80,55,25,0.55)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-forest/25 hover:shadow-[0_30px_60px_-28px_rgba(80,55,25,0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
     >
-      <div className="flex aspect-[4/5] items-center justify-center bg-olive/50 p-6">
+      <div className="flex aspect-[4/5] items-center justify-center bg-[#efe7d6]/60 p-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={template.svg_url} alt="" loading="lazy" className="h-full w-full object-contain drop-shadow-sm transition-transform duration-500 group-hover:scale-[1.03]" />
       </div>

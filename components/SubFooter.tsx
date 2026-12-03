@@ -1,4 +1,5 @@
-export default function SubFooter() {
+/** `transparent` lets a page's own backdrop show through (the Studio). */
+export default function SubFooter({ transparent = false }: { transparent?: boolean } = {}) {
   const year = new Date().getFullYear()
 
   const links = [
@@ -10,7 +11,7 @@ export default function SubFooter() {
   ]
 
   return (
-    <footer data-nav-theme="light" className="py-8 px-6 bg-cream border-t border-forest/10">
+    <footer data-nav-theme="light" className={`relative py-8 px-6 border-t border-forest/10 ${transparent ? 'bg-transparent' : 'bg-cream'}`}>
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Brand */}
         <span className="font-display text-forest/40 text-2xl uppercase tracking-tighter">
