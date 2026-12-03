@@ -115,6 +115,24 @@ function readSaved(id: string): Snapshot | null {
 }
 
 /** Heading and one line of guidance at the top of each step. */
+/** A woven rug becoming its traced outline: what the photo option does, at a glance */
+function PhotoToLines() {
+  const motif = 'M30 22 L42 40 L30 58 L18 40 Z M30 32 L36 40 L30 48 L24 40 Z'
+  return (
+    <svg viewBox="0 0 136 80" aria-hidden="true" className="h-20 w-auto sm:h-24">
+      <rect x="4" y="4" width="52" height="72" rx="3" fill="#7a1f1f" />
+      <rect x="9" y="9" width="42" height="62" rx="1.5" fill="none" stroke="#f3e9d2" strokeWidth="2" strokeDasharray="3 2.5" />
+      <path d={motif} fill="#f3e9d2" fillRule="evenodd" />
+      <path d="M62 40 H74 M70 36 L74 40 L70 44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-forest/50 transition-transform duration-300 group-hover:translate-x-0.5" />
+      <g transform="translate(76 0)" fill="#fefae0" stroke="#1a1714" strokeWidth="1.2" strokeLinejoin="round">
+        <rect x="4" y="4" width="52" height="72" rx="3" />
+        <rect x="9" y="9" width="42" height="62" rx="1.5" fill="none" />
+        <path d={motif} fillRule="evenodd" />
+      </g>
+    </svg>
+  )
+}
+
 function StepIntro({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <div className="mb-8 max-w-3xl">
@@ -477,25 +495,32 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
 
       {step === 'choose' && !photoMode && (
         <section aria-labelledby="studio-choose">
-          <StepIntro id="studio-choose" title="Begin with a foundation">
-            Select a motif or border study shaped for stillness, rhythm, and spatial balance.
+          <StepIntro id="studio-choose" title="Bring your own rug, or begin with ours">
+            Trace the pattern of a rug you already love, or start from one of our foundations. Either way, you colour it in our yarns.
           </StepIntro>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
-          </div>
+
+          {/* Own rug first: on a phone the pattern grid is long, so this must not sit below it */}
           <button
             type="button"
             onClick={() => setPhotoMode(true)}
-            className="group mt-6 flex w-full flex-col items-start gap-4 rounded-[2rem] border border-dashed border-forest/30 bg-wool-white/60 p-6 text-left backdrop-blur-sm transition-colors hover:border-solid hover:border-forest hover:bg-wool-white sm:flex-row sm:items-center sm:justify-between sm:p-8"
+            className="group grid w-full grid-cols-1 items-center gap-6 rounded-[2rem] border border-forest/20 bg-wool-white/80 p-6 text-left shadow-[0_24px_50px_-30px_rgba(80,55,25,0.55)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-[0_30px_60px_-28px_rgba(80,55,25,0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest sm:grid-cols-[auto_1fr_auto] sm:p-8"
           >
+            <PhotoToLines />
             <span>
-              <span className="block font-display text-2xl uppercase tracking-tighter text-forest sm:text-3xl">Or start from a photo of your rug</span>
-              <span className="mt-1 block max-w-xl font-sans text-sm leading-relaxed text-forest/75">
-                Upload a rug you already love. We trace its pattern so you can recolour it in our yarns.
+              <span className="block font-display text-3xl uppercase leading-[0.95] tracking-tighter text-forest sm:text-4xl">Use a photo of your rug</span>
+              <span className="mt-2 block max-w-xl font-sans text-sm leading-relaxed text-forest/75 sm:text-base">
+                Upload a picture, mark its four corners, and we turn the pattern into shapes you can recolour.
               </span>
             </span>
-            <span className={`${ghostBtn} shrink-0 group-hover:border-forest group-hover:bg-forest group-hover:text-cream`}>Upload a photo →</span>
+            <span className={`${primaryBtn} w-full shrink-0 sm:w-auto group-hover:bg-sage group-hover:text-forest group-active:scale-[0.98]`}>Upload a photo</span>
           </button>
+
+          <h3 className="mb-6 mt-14 font-display text-2xl uppercase tracking-tighter text-maroon sm:text-3xl">
+            Or pick one of our {templates.length} patterns
+          </h3>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
+          </div>
         </section>
       )}
 
