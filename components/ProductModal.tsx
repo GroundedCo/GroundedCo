@@ -92,7 +92,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
 
                 {/* Panel 1: Studio Photo */}
                 <div className="p-8 flex flex-col gap-4">
-                  <p className="font-sans font-bold text-forest/50 text-xs tracking-[0.2em] uppercase">Cad Design</p>
+                  <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase">Cad Design</p>
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl mix-blend-darken">
                     <Image
                       src={product.studioImage}
@@ -106,7 +106,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
 
                 {/* Panel 2: UGC Photo */}
                 <div className="p-8 flex flex-col gap-4">
-                  <p className="font-sans font-bold text-forest/50 text-xs tracking-[0.2em] uppercase">Grounded in Living Spaces</p>
+                  <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase">Grounded in Living Spaces</p>
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl">
                     <Image
                       src={product.ugcImage}
@@ -120,7 +120,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
 
                 {/* Panel 3: Google Review */}
                 <div className="p-8 flex flex-col gap-4">
-                  <p className="font-sans font-bold text-forest/50 text-xs tracking-[0.2em] uppercase">Verified Review</p>
+                  <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase">Verified Review</p>
 
                   <div className="flex flex-col gap-4 mt-2">
                     {/* Google branding */}
@@ -131,7 +131,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
                         <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
                         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                       </svg>
-                      <span className="font-sans font-bold text-xs text-forest/50">Google Review</span>
+                      <span className="font-sans font-bold text-xs text-forest/75">Google Review</span>
                       {/* Verified badge */}
                       <span className="ml-auto flex items-center gap-1 bg-sage/20 text-forest text-xs font-sans font-bold px-3 py-1 rounded-full uppercase tracking-widest">
                         <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
@@ -149,7 +149,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
 
                     <div className="mt-auto pt-6 border-t border-forest/10">
                       <p className="font-sans font-bold text-forest text-sm uppercase tracking-wider">{product.review.author}</p>
-                      <p className="font-sans font-bold text-forest/40 text-xs mt-1">{product.review.date}</p>
+                      <p className="font-sans font-bold text-forest/75 text-xs mt-1">{product.review.date}</p>
                     </div>
                   </div>
                 </div>

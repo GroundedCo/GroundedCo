@@ -93,17 +93,17 @@ function ProductCard({
               </span>
             )}
           </div>
-          <p className="font-sans font-bold text-forest/50 text-sm tracking-wide mb-2">
+          <p className="font-sans font-bold text-forest/75 text-sm tracking-wide mb-2">
             {product.subtitle}
           </p>
 
           {/* Stock info */}
           {isOutOfStock ? (
-            <p className="font-sans text-xs text-forest/40 tracking-wide">
+            <p className="font-sans text-xs text-forest/75 tracking-wide">
               Claimed · Once placed, never woven again.
             </p>
           ) : product.showStock !== false ? (
-            <p className="font-sans text-xs text-forest/60 tracking-wide font-medium">
+            <p className="font-sans text-xs text-forest/75 tracking-wide font-medium">
               {stockCount === 1 ? 'Only 1 available' : `${stockCount} available`}
             </p>
           ) : null}
@@ -113,7 +113,7 @@ function ProductCard({
           {isOutOfStock ? (
             <button
               disabled
-              className="block w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-forest/10 text-forest/30 px-8 py-4 rounded-[2.5rem] cursor-not-allowed"
+              className="block w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-forest/10 text-forest/75 px-8 py-4 rounded-[2.5rem] cursor-not-allowed"
             >
               Found its home
             </button>
@@ -194,7 +194,7 @@ function SpotlightCard({
       {/* Details */}
       <div className="@container flex min-w-0 flex-col px-6 sm:px-8 pb-10 pt-4 lg:p-12">
         {product.badge && (
-          <p className="font-sans font-bold text-forest/50 text-xs tracking-[0.2em] uppercase mb-4">{product.badge}</p>
+          <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase mb-4">{product.badge}</p>
         )}
         <h3
           itemProp="name"
@@ -203,9 +203,9 @@ function SpotlightCard({
           {product.malayalamName || product.name}
         </h3>
         {product.malayalamName && (
-          <p className="font-sans font-bold text-forest/60 text-sm tracking-[0.2em] uppercase mt-3">{product.name}</p>
+          <p className="font-sans font-bold text-forest/75 text-sm tracking-[0.2em] uppercase mt-3">{product.name}</p>
         )}
-        <p className="font-sans font-bold text-forest/50 text-sm tracking-wide mt-4">{product.subtitle}</p>
+        <p className="font-sans font-bold text-forest/75 text-sm tracking-wide mt-4">{product.subtitle}</p>
 
         <ul className="mt-8 space-y-3 border-t border-forest/10 pt-6">
           {PROVENANCE.map((line) => (
@@ -218,7 +218,7 @@ function SpotlightCard({
 
         <div className="mt-auto pt-10">
           <div className="flex items-baseline justify-between gap-4 mb-5">
-            <p className="font-sans text-xs text-forest/50 tracking-[0.15em] uppercase font-bold">
+            <p className="font-sans text-xs text-forest/75 tracking-[0.15em] uppercase font-bold">
               {isPlaced ? 'Placed · Never woven again' : 'Offered by private placement'}
             </p>
             {showPrice && (
@@ -228,7 +228,7 @@ function SpotlightCard({
           {isPlaced ? (
             <button
               disabled
-              className="block w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-forest/10 text-forest/30 px-8 py-5 rounded-[2.5rem] cursor-not-allowed"
+              className="block w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-forest/10 text-forest/75 px-8 py-5 rounded-[2.5rem] cursor-not-allowed"
             >
               Placed
             </button>
@@ -387,7 +387,7 @@ export default function TryItOutSection({ products = [] }: TryItOutSectionProps)
           <svg className="w-5 h-5 text-sage/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
-          <span className="font-sans font-bold text-sage/70 text-xs tracking-[0.2em] uppercase">
+          <span className="font-sans font-bold text-sage/85 text-xs tracking-[0.2em] uppercase">
             Thoughtfully Shipped · Natural Materials
           </span>
         </div>

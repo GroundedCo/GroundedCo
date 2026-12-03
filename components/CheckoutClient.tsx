@@ -73,7 +73,7 @@ function Field({
 }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-forest/60">
+      <label className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-forest/75">
         {label}{required && <span className="text-forest ml-0.5">*</span>}
       </label>
       {children}
@@ -149,7 +149,7 @@ function AddressStep({
 
       {/* Quantity */}
       <div className="flex items-center justify-between py-3 border-y border-forest/15">
-        <span className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-forest/60">Quantity</span>
+        <span className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-forest/75">Quantity</span>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -165,7 +165,7 @@ function AddressStep({
         </div>
       </div>
 
-      <p className="font-sans text-xs font-bold text-forest/50 tracking-wider uppercase -mt-3">
+      <p className="font-sans text-xs font-bold text-forest/75 tracking-wider uppercase -mt-3">
         Total: <span className="text-forest font-bold">{formatINR(price * quantity)}</span>
       </p>
 
@@ -379,16 +379,16 @@ function ReviewStep({
 
       {/* Order summary */}
       <div className="bg-deep-obsidian/5 p-5 space-y-2">
-        <p className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-deep-obsidian/40 mb-3">Order Summary</p>
+        <p className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-deep-obsidian/75 mb-3">Order Summary</p>
         <div className="flex justify-between items-start">
           <div>
             <p className="font-sans font-bold text-sm text-deep-obsidian">{product.name}</p>
-            <p className="font-sans text-xs text-deep-obsidian/50">Qty: {quantity}</p>
+            <p className="font-sans text-xs text-deep-obsidian/75">Qty: {quantity}</p>
           </div>
           <p className="font-sans font-bold text-sm text-deep-obsidian">{formatINR(product.price * quantity)}</p>
         </div>
         <div className="border-t border-deep-obsidian/10 pt-2 flex justify-between">
-          <span className="font-sans text-xs text-deep-obsidian/50">Shipping</span>
+          <span className="font-sans text-xs text-deep-obsidian/75">Shipping</span>
           <span className="font-sans text-xs font-bold text-forest">Free</span>
         </div>
         <div className="flex justify-between">
@@ -400,14 +400,14 @@ function ReviewStep({
       {/* Address recap */}
       <div className="border border-deep-obsidian/10 p-5">
         <div className="flex items-center justify-between mb-3">
-          <p className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-deep-obsidian/40">Shipping To</p>
+          <p className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-deep-obsidian/75">Shipping To</p>
           <button type="button" onClick={onBack} className="font-sans text-xs text-muted-earth hover:text-forest transition-colors">
             Edit
           </button>
         </div>
         <p className="font-sans font-bold text-sm text-deep-obsidian">{address.name}</p>
-        <p className="font-sans text-xs text-deep-obsidian/60 mt-0.5">{address.phone} · {address.email}</p>
-        <p className="font-sans text-xs text-deep-obsidian/60 mt-1">{addressLines.join(', ')}</p>
+        <p className="font-sans text-xs text-deep-obsidian/75 mt-0.5">{address.phone} · {address.email}</p>
+        <p className="font-sans text-xs text-deep-obsidian/75 mt-1">{addressLines.join(', ')}</p>
         {address.notes && <p className="font-sans text-xs text-muted-earth mt-1 italic">Note: {address.notes}</p>}
       </div>
 
@@ -430,7 +430,7 @@ function ReviewStep({
         )}
       </button>
 
-      <p className="font-sans text-deep-obsidian/30 text-xs text-center tracking-wider">
+      <p className="font-sans text-deep-obsidian/75 text-xs text-center tracking-wider">
         Secure checkout · Razorpay · All taxes included
       </p>
     </div>
@@ -452,10 +452,10 @@ export default function CheckoutClient({ product }: { product: FeaturedProduct }
   if (maxQty === 0) {
     return (
       <div className="space-y-4 pt-2">
-        <div className="w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-deep-obsidian/10 text-deep-obsidian/40 py-4 rounded-full cursor-not-allowed select-none">
+        <div className="w-full text-center font-sans font-bold text-xs tracking-[0.2em] uppercase bg-deep-obsidian/10 text-deep-obsidian/75 py-4 rounded-full cursor-not-allowed select-none">
           Found its home
         </div>
-        <p className="font-sans text-deep-obsidian/50 text-xs text-center tracking-wide">
+        <p className="font-sans text-deep-obsidian/75 text-xs text-center tracking-wide">
           Claimed · Once placed, never woven again.
         </p>
       </div>
@@ -464,7 +464,7 @@ export default function CheckoutClient({ product }: { product: FeaturedProduct }
 
   return (
     <div>
-      <p className="font-sans text-xs tracking-wider mb-4 text-deep-obsidian/60">
+      <p className="font-sans text-xs tracking-wider mb-4 text-deep-obsidian/75">
         <span className="font-bold text-deep-obsidian">{maxQty === 1 ? 'Only 1 left' : `${maxQty} available`}</span>
       </p>
 

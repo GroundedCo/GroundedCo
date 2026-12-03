@@ -11,10 +11,12 @@ function CarouselCard({
   product,
   onClick,
   mobile,
+  copy,
 }: {
   product: CarouselProduct
   onClick: (p: CarouselProduct) => void
   mobile?: boolean
+  copy?: boolean
 }) {
   const handleClick = useCallback(() => {
     onClick(product)
@@ -25,7 +27,10 @@ function CarouselCard({
       type="button"
       onClick={handleClick}
       style={{ touchAction: 'manipulation' }}
-      className={`relative flex-none overflow-hidden cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sage rounded-[2.5rem] shadow-2xl ${
+      // The second set only exists to make the loop seamless: keep it out of the tab order
+      tabIndex={copy ? -1 : undefined}
+      aria-hidden={copy || undefined}
+      className={`relative flex-none overflow-hidden cursor-pointer group focus:outline-none focus-visible:ring-4 focus-visible:ring-forest focus-visible:ring-offset-4 focus-visible:ring-offset-cream rounded-[2.5rem] shadow-2xl ${
         mobile ? 'w-60 h-80' : 'w-72 h-96'
       }`}
       aria-label={`View ${product.name}`}
@@ -39,7 +44,7 @@ function CarouselCard({
       />
 
       {/* Overlay — desktop hover only */}
-      <div className="absolute inset-0 bg-maroon/80 flex items-end p-6 opacity-0 transition-opacity duration-300 md:group-hover:opacity-100">
+      <div className="absolute inset-0 bg-maroon/80 flex items-end p-6 opacity-0 transition-opacity duration-300 group-focus-visible:opacity-100 md:group-hover:opacity-100">
         <div>
           <p className="font-sans font-bold text-sage text-xs tracking-[0.2em] uppercase mb-1">Tap to explore</p>
           <h3 className="font-display text-cream text-4xl uppercase tracking-tighter leading-none">{product.name}</h3>
@@ -120,7 +125,7 @@ export default function InfiniteCarousel({ products = [] }: InfiniteCarouselProp
     <section id="collection" data-nav-theme="light" className="py-16 sm:py-24 bg-cream overflow-hidden">
       {/* Section heading */}
       <div className="px-6 md:px-16 mb-8 sm:mb-12">
-        <p className="font-sans font-bold text-moss text-xs tracking-[0.2em] uppercase mb-3 text-center md:text-left">Woven Into Real Life</p>
+        <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase mb-3 text-center md:text-left">Woven Into Real Life</p>
         <div className="flex justify-center md:justify-start">
           <MagneticText text="Real Homes" hoverText="Real Homes" className="mix-blend-multiply opacity-90" />
         </div>
@@ -144,6 +149,7 @@ export default function InfiniteCarousel({ products = [] }: InfiniteCarouselProp
               product={product}
               onClick={handleSelect}
               mobile
+              copy={idx >= safeProducts.length}
             />
           ))}
         </motion.div>
@@ -165,13 +171,14 @@ export default function InfiniteCarousel({ products = [] }: InfiniteCarouselProp
               key={`${product.id}-${idx}`}
               product={product}
               onClick={handleSelect}
+              copy={idx >= safeProducts.length}
             />
           ))}
         </div>
       </div>
 
       {/* Hint text */}
-      <p className="text-center font-sans font-bold text-forest/40 text-xs tracking-widest uppercase mt-6 sm:mt-8 px-4">
+      <p className="text-center font-sans font-bold text-forest/75 text-xs tracking-widest uppercase mt-6 sm:mt-8 px-4">
         <span className="md:hidden">Hold to pause · </span>
         <span className="hidden md:inline">Hover to pause · </span>Tap to explore
       </p>

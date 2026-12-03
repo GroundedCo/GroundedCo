@@ -2,11 +2,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Fragment, type ReactNode } from 'react'
 import { createAnonServerClient } from '@/lib/supabase/server'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata = {
-  title: 'About Us — Grounded',
-  description: 'The story behind Grounded: rugs woven from heritage, designed for you.',
-}
+export const metadata = pageMetadata(
+  'About Us — Grounded',
+  'The story behind Grounded: rugs woven from heritage, designed for you.',
+)
 
 interface AboutPage {
   title: string
@@ -74,7 +75,7 @@ export default async function AboutPage() {
         <div className="max-w-4xl mx-auto px-6 md:px-12 flex items-center justify-between h-16">
           <Link
             href="/"
-            className="font-sans text-forest/50 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
+            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -101,7 +102,7 @@ export default async function AboutPage() {
 
       {/* Story */}
       <article className="max-w-2xl mx-auto px-6 md:px-0 pt-14 sm:pt-20 pb-24 sm:pb-32">
-        <p className="font-sans font-bold text-forest/40 text-xs tracking-[0.25em] uppercase mb-4">Our Story</p>
+        <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.25em] uppercase mb-4">Our Story</p>
         <h1 className="font-display text-forest text-5xl sm:text-7xl uppercase tracking-tighter leading-none mb-10 sm:mb-14">
           {page.title}
         </h1>
@@ -119,9 +120,9 @@ export default async function AboutPage() {
         <div className="max-w-4xl mx-auto px-6 md:px-12 flex flex-wrap gap-6 items-center justify-between">
           <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter">Grounded</span>
           <div className="flex items-center gap-6">
-            <Link href="/shipping" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
-            <Link href="/privacy" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
-            <Link href="/contact" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Contact</Link>
+            <Link href="/shipping" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
+            <Link href="/privacy" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
+            <Link href="/contact" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Contact</Link>
           </div>
         </div>
       </section>

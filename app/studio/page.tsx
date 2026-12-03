@@ -4,15 +4,15 @@ import StudioBackdrop from '@/components/studio/StudioBackdrop'
 import StudioClient from '@/components/studio/StudioClient'
 import SiteDock from '@/components/SiteDock'
 import SubFooter from '@/components/SubFooter'
+import { pageMetadata } from '@/lib/seo'
 import { getStudioData } from '@/lib/studio/data'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'The Grounded Studio — Design Your Own Rug',
-  description:
-    'Choose a heritage pattern, colour it with our yarn palette, preview it as a finished rug and send it to The Grounded Company for a custom quotation.',
-}
+export const metadata: Metadata = pageMetadata(
+  'The Grounded Studio — Design Your Own Rug',
+  'Choose a heritage pattern, colour it with our yarn palette, preview it as a finished rug and send it to The Grounded Company for a custom quotation.',
+)
 
 export default async function StudioPage() {
   const { templates, colors } = await getStudioData()
@@ -24,7 +24,7 @@ export default async function StudioPage() {
 
       {/* Top padding clears the floating site menu */}
       <header className="relative mx-auto max-w-7xl px-6 pb-10 pt-28 md:px-12 md:pt-36">
-        <p className="mb-6 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/55">The Grounded Studio</p>
+        <p className="mb-6 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/75">The Grounded Studio</p>
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
           <h1 className="font-display text-6xl uppercase leading-[0.86] tracking-tighter text-maroon sm:text-7xl lg:text-8xl">
             Grounded in<br />your vision.

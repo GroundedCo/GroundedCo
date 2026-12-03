@@ -79,7 +79,7 @@ const FloatingDockMobile = ({ items, className }: { items: DockItem[]; className
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex h-10 items-center gap-2 rounded-full px-4 font-sans text-[11px] font-bold uppercase tracking-[0.18em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage",
+              "relative flex h-11 items-center gap-2 rounded-full px-4 font-sans text-[11px] font-bold uppercase tracking-[0.18em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage",
               active ? "text-forest" : "text-cream/85 active:text-cream",
             )}
           >

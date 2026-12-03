@@ -53,7 +53,7 @@ export default async function CheckoutPage({
         <div className="max-w-7xl mx-auto px-6 md:px-16 flex items-center justify-between h-16">
           <Link
             href="/"
-            className="font-sans text-forest/60 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
+            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -100,14 +100,14 @@ export default async function CheckoutPage({
           {/* Right: Product details */}
           <div className="flex flex-col w-full">
             {/* Breadcrumb */}
-            <p className="font-sans text-forest/50 text-xs tracking-[0.25em] uppercase mb-4 font-bold">
+            <p className="font-sans text-forest/75 text-xs tracking-[0.25em] uppercase mb-4 font-bold">
               Checkout · {product.badge ?? 'Featured'}
             </p>
 
             <h1 className="font-serif text-forest font-light leading-tight mb-2" style={{ fontSize: 'clamp(1.875rem, 5vw, 3rem)' }}>
               {product.name}
             </h1>
-            <p className="font-sans text-forest/60 text-sm mb-4">{product.subtitle}</p>
+            <p className="font-sans text-forest/75 text-sm mb-4">{product.subtitle}</p>
 
             {/* Animated Price */}
             <AnimatedPrice price={product.price} />
@@ -133,7 +133,7 @@ export default async function CheckoutPage({
                 { label: 'Origin', value: product.origin },
               ].map((spec) => (
                 <div key={spec.label} className="py-3 border-b border-forest/10">
-                  <p className="font-sans text-forest/50 text-xs tracking-wider uppercase mb-1 font-bold">
+                  <p className="font-sans text-forest/75 text-xs tracking-wider uppercase mb-1 font-bold">
                     {spec.label}
                   </p>
                   <p className="font-sans text-forest text-sm font-semibold">{spec.value}</p>

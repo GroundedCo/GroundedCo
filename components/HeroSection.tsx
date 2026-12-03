@@ -66,7 +66,9 @@ export default function HeroSection() {
         </div>
 
         {/* Text anchor */}
-        <div className="relative w-full mb-4 sm:mb-8">
+        {/* The page's heading for search and screen readers; the letters below are its visual form */}
+        <h1 className="sr-only">Grounded: handcrafted rugs woven by master artisans</h1>
+        <div className="relative w-full mb-4 sm:mb-8" aria-hidden="true">
           <RevealText />
         </div>
 

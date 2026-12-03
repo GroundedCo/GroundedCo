@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { createAnonServerClient } from '@/lib/supabase/server'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata = {
-  title: 'Contact — Grounded',
-  description: 'Reach out to the Grounded team. We\'d love to hear from you.',
-}
+export const metadata = pageMetadata(
+  'Contact — Grounded',
+  'Reach out to the Grounded team. We\'d love to hear from you.',
+)
 
 interface ContactSettings {
   brand_name: string
@@ -102,7 +103,7 @@ function ContactRow({
       </span>
 
       <span className="relative z-10 min-w-0 flex-1">
-        <span className="block font-sans font-bold text-forest/40 group-hover:text-sage/70 text-[10px] tracking-[0.22em] uppercase mb-1 transition-colors duration-500">
+        <span className="block font-sans font-bold text-forest/75 group-hover:text-sage/70 text-[10px] tracking-[0.22em] uppercase mb-1 transition-colors duration-500">
           {label} <span className="hidden sm:inline">· {note}</span>
         </span>
         <span className="block font-display text-forest group-hover:text-cream text-lg sm:text-2xl tracking-tight break-words transition-colors duration-500">
@@ -140,7 +141,7 @@ export default async function ContactPage() {
         <div className="max-w-6xl mx-auto px-6 md:px-12 flex items-center justify-between h-16">
           <Link
             href="/"
-            className="font-sans text-forest/50 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
+            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -155,7 +156,7 @@ export default async function ContactPage() {
       {/* Hero + contact details */}
       <section className="max-w-6xl mx-auto px-6 md:px-12 pt-16 sm:pt-24 pb-20 sm:pb-28 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start">
         <div className="lg:sticky lg:top-32">
-          <p className="font-sans font-bold text-forest/40 text-xs tracking-[0.25em] uppercase mb-5">{brand}</p>
+          <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.25em] uppercase mb-5">{brand}</p>
           <h1 className="font-display text-forest text-6xl sm:text-8xl uppercase tracking-tighter leading-[0.9] mb-8">
             Get in
             <br />
@@ -239,9 +240,9 @@ export default async function ContactPage() {
         <div className="max-w-6xl mx-auto px-6 md:px-12 flex flex-wrap gap-6 items-center justify-between">
           <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter">Grounded</span>
           <div className="flex items-center gap-6">
-            <Link href="/about" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">About</Link>
-            <Link href="/shipping" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
-            <Link href="/privacy" className="font-sans font-bold text-forest/40 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
+            <Link href="/about" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">About</Link>
+            <Link href="/shipping" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
+            <Link href="/privacy" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
           </div>
         </div>
       </section>

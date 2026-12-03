@@ -116,7 +116,7 @@ export default function RugAR({
             {status === 'loading' ? (
               <>
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-sage border-t-forest" />
-                <p className="font-sans text-xs text-forest/55">Weaving your rug in 3D…</p>
+                <p className="font-sans text-xs text-forest/75">Weaving your rug in 3D…</p>
               </>
             ) : (
               <p className="max-w-xs font-sans text-sm text-maroon">The 3D view couldn&rsquo;t load on this device. The other previews still show your design.</p>
@@ -141,7 +141,7 @@ export default function RugAR({
           View in your room
         </button>
       ) : (
-        <p className="mt-4 rounded-2xl border border-forest/10 bg-wool-white px-4 py-3 font-sans text-xs leading-relaxed text-forest/60">
+        <p className="mt-4 rounded-2xl border border-forest/10 bg-wool-white px-4 py-3 font-sans text-xs leading-relaxed text-forest/75">
           Drag to turn the rug. To place it on your own floor at true size, open The Grounded Studio on your phone and colour your design there.
         </p>
       ))}

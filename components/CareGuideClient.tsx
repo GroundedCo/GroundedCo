@@ -48,7 +48,7 @@ export default function CareGuideClient({ product }: CareGuideClientProps) {
       <div className="py-4 px-6">
         {activeTab === 'care' && (
           <div>
-            <p className="font-sans text-forest/60 text-xs leading-relaxed italic py-2 border-b border-forest/10 mb-2">
+            <p className="font-sans text-forest/75 text-xs leading-relaxed italic py-2 border-b border-forest/10 mb-2">
               To preserve the life and soul of your handcrafted piece, we recommend the following rituals:
             </p>
             {CARE_ITEMS.map(({ title, body }, i) => (
@@ -77,13 +77,13 @@ export default function CareGuideClient({ product }: CareGuideClientProps) {
         {activeTab === 'delivery' && (
           <div className="space-y-4 py-2">
             <div>
-              <p className="font-sans text-forest/50 text-xs tracking-wider uppercase mb-1 font-bold">
+              <p className="font-sans text-forest/75 text-xs tracking-wider uppercase mb-1 font-bold">
                 Estimated Delivery
               </p>
               <p className="font-sans text-forest text-sm font-semibold">{product.delivery.estimate}</p>
             </div>
             <div>
-              <p className="font-sans text-forest/50 text-xs tracking-wider uppercase mb-1 font-bold">
+              <p className="font-sans text-forest/75 text-xs tracking-wider uppercase mb-1 font-bold">
                 Shipping
               </p>
               <p className="font-sans text-forest text-sm font-semibold">{product.delivery.shippingCost}</p>

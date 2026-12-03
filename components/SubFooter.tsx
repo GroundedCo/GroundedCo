@@ -14,17 +14,17 @@ export default function SubFooter({ transparent = false }: { transparent?: boole
     <footer data-nav-theme="light" className={`relative py-8 px-6 border-t border-forest/10 ${transparent ? 'bg-transparent' : 'bg-cream'}`}>
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Brand */}
-        <span className="font-display text-forest/40 text-2xl uppercase tracking-tighter">
+        <span className="font-display text-forest/60 text-2xl uppercase tracking-tighter">
           Grounded
         </span>
 
         {/* Links */}
-        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        <nav className="flex flex-wrap items-center justify-center gap-x-6">
           {links.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className="font-sans font-bold text-forest/50 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200"
+              className="inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200"
             >
               {link.label}
             </a>
@@ -33,12 +33,12 @@ export default function SubFooter({ transparent = false }: { transparent?: boole
 
         {/* Copyright + Admin */}
         <div className="flex items-center gap-4">
-          <span className="font-sans font-bold text-forest/30 text-xs tracking-wide">
+          <span className="font-sans font-bold text-forest/75 text-xs tracking-wide">
             © {year} Grounded. All rights reserved.
           </span>
           <a
             href="/admin/login"
-            className="font-sans font-bold text-forest/20 text-xs tracking-[0.2em] uppercase hover:text-forest/50 transition-colors duration-200"
+            className="inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200"
           >
             Admin
           </a>

@@ -69,7 +69,7 @@ export default function AnimatedPrice({ price, discount = 1.3 }: AnimatedPricePr
 
       {/* Animated sale price */}
       <div className="flex items-baseline gap-2 mt-2">
-        <span className="font-sans text-forest/60 text-sm font-medium">Now</span>
+        <span className="font-sans text-forest/75 text-sm font-medium">Now</span>
         <motion.span
           className="font-display leading-none tracking-tighter transition-colors duration-500"
           style={{ fontSize: 'clamp(2rem, 6vw, 3.75rem)', color: '#01472e' }}
@@ -80,7 +80,7 @@ export default function AnimatedPrice({ price, discount = 1.3 }: AnimatedPricePr
       </div>
 
       {/* Subtext */}
-      <p className="font-sans text-forest/50 text-xs leading-relaxed mt-3">
+      <p className="font-sans text-forest/75 text-xs leading-relaxed mt-3">
         Free shipping · All taxes included · EMI available on qualifying orders
       </p>
     </motion.div>

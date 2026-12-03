@@ -31,7 +31,7 @@ export default function ARViewerSection({ rugImage, rugName }: ARViewerSectionPr
           <span className="font-sans text-deep-obsidian text-xs tracking-[0.1em] uppercase font-medium group-hover:text-forest transition-colors">
             View in Your Room
           </span>
-          <span className="block font-sans text-deep-obsidian/55 text-[10px] leading-snug mt-0.5">
+          <span className="block font-sans text-deep-obsidian/75 text-[10px] leading-snug mt-0.5">
             See {rugName} on your floor with AR
           </span>
         </div>

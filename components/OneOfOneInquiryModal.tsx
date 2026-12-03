@@ -16,7 +16,7 @@ interface OneOfOneInquiryModalProps {
 
 type Status = 'idle' | 'submitting' | 'success' | 'error'
 
-const labelClassName = 'font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55'
+const labelClassName = 'font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75'
 const inputClassName =
   'w-full border-b border-forest/20 bg-transparent px-0 py-3 font-sans text-base text-forest outline-none transition-colors placeholder:text-forest/30 focus:border-forest'
 
@@ -174,14 +174,14 @@ export default function OneOfOneInquiryModal({ piece, onClose }: OneOfOneInquiry
                           <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sage" />
                           <div>
                             <p className="font-sans font-bold text-forest text-sm">{item.title}</p>
-                            <p className="font-sans text-forest/60 text-sm leading-relaxed mt-1">{item.body}</p>
+                            <p className="font-sans text-forest/75 text-sm leading-relaxed mt-1">{item.body}</p>
                           </div>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <p className="mt-8 font-sans text-xs text-forest/50 tracking-wide">{MICRO_COPY}</p>
+                  <p className="mt-8 font-sans text-xs text-forest/75 tracking-wide">{MICRO_COPY}</p>
                 </div>
               ) : (
                 <>
@@ -269,7 +269,7 @@ export default function OneOfOneInquiryModal({ piece, onClose }: OneOfOneInquiry
                         Bid Amount (INR)<Required />
                       </label>
                       <div className="flex items-center gap-2 border-b border-forest/20 focus-within:border-forest transition-colors">
-                        <span aria-hidden="true" className="font-sans text-base text-forest/50">₹</span>
+                        <span aria-hidden="true" className="font-sans text-base text-forest/75">₹</span>
                         <input
                           id="ooo-bid"
                           name="bidAmount"
@@ -315,7 +315,7 @@ export default function OneOfOneInquiryModal({ piece, onClose }: OneOfOneInquiry
                         </p>
                       )}
 
-                      <p className="text-center font-sans text-xs text-forest/50 tracking-wide">{MICRO_COPY}</p>
+                      <p className="text-center font-sans text-xs text-forest/75 tracking-wide">{MICRO_COPY}</p>
                     </div>
                   </form>
                 </>

@@ -103,7 +103,16 @@
     overscroll-behavior-y: none;
   }
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+    /* Set before focus too, so transition-colors never fades the ring in */
+    outline-color: var(--color-forest);
+  }
+  /* A clear keyboard focus ring everywhere (components can still style their own):
+     a forest outline over a thin cream halo reads on both cream and forest grounds */
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-cream);
   }
 }
 
@@ -141,7 +150,8 @@
   will-change: transform;
 }
 
-.carousel-track:hover {
+.carousel-track:hover,
+.carousel-track:focus-within {
   animation-play-state: paused;
 }
 
@@ -367,7 +377,7 @@
   line-height: 1;
   letter-spacing: -0.03em;
   text-transform: uppercase;
-  color: rgb(1 71 46 / 0.35);
+  color: rgb(1 71 46 / 0.55);
   transition: color 0.4s ease;
 }
 
@@ -385,7 +395,7 @@
   font-family: var(--font-sans);
   font-size: 0.8rem;
   line-height: 1.35;
-  color: rgb(1 71 46 / 0.45);
+  color: rgb(1 71 46 / 0.75);
 }
 
 @media (min-width: 640px) {

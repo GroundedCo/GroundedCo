@@ -44,7 +44,7 @@ export default async function OrderConfirmationPage({
       {/* Top nav */}
       <nav className="sticky top-0 z-50 bg-wool-white/90 backdrop-blur-md border-b border-deep-obsidian/10">
         <div className="max-w-4xl mx-auto px-6 flex items-center justify-between h-14">
-          <Link href="/" className="font-sans text-deep-obsidian/50 text-xs tracking-[0.2em] uppercase hover:text-deep-obsidian transition-colors flex items-center gap-2">
+          <Link href="/" className="font-sans text-deep-obsidian/75 text-xs tracking-[0.2em] uppercase hover:text-deep-obsidian transition-colors flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
@@ -94,7 +94,7 @@ export default async function OrderConfirmationPage({
           <h1 className="font-display text-5xl uppercase tracking-tighter text-deep-obsidian mb-3">
             Thank You
           </h1>
-          <p className="font-sans text-deep-obsidian/60 text-sm leading-relaxed">
+          <p className="font-sans text-deep-obsidian/75 text-sm leading-relaxed">
             Your order has been placed and payment received.
             We&apos;ll be in touch shortly.
           </p>
@@ -115,7 +115,7 @@ export default async function OrderConfirmationPage({
             <div className="px-5 py-4 flex justify-between items-center">
               <div>
                 <p className="font-sans font-bold text-sm text-deep-obsidian">{order.product_name as string}</p>
-                <p className="font-sans text-xs text-deep-obsidian/50">Qty: {order.quantity}</p>
+                <p className="font-sans text-xs text-deep-obsidian/75">Qty: {order.quantity}</p>
               </div>
               <p className="font-sans font-bold text-sm text-deep-obsidian">
                 {formatINR(order.amount_paise as number)}
@@ -124,15 +124,15 @@ export default async function OrderConfirmationPage({
 
             {order.customer_name && (
               <div className="px-5 py-4">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2">Customer</p>
+                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/75 mb-2">Customer</p>
                 <p className="font-sans text-sm text-deep-obsidian">{order.customer_name as string}</p>
-                <p className="font-sans text-xs text-deep-obsidian/50">{order.customer_email as string}</p>
+                <p className="font-sans text-xs text-deep-obsidian/75">{order.customer_email as string}</p>
               </div>
             )}
 
             {addressParts.length > 0 && (
               <div className="px-5 py-4">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2">Ships To</p>
+                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/75 mb-2">Ships To</p>
                 <p className="font-sans text-sm text-deep-obsidian">{addressParts.join(', ')}</p>
               </div>
             )}
@@ -159,7 +159,7 @@ export default async function OrderConfirmationPage({
           </Link>
         </div>
 
-        <p className="font-sans text-deep-obsidian/30 text-xs text-center mt-8 leading-relaxed">
+        <p className="font-sans text-deep-obsidian/75 text-xs text-center mt-8 leading-relaxed">
           Questions? Reach us at{' '}
           <a href="/contact" className="underline hover:text-forest transition-colors">contact page</a>.
         </p>

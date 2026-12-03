@@ -76,7 +76,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-8" encType="multipart/form-data">
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         <div>
-          <label htmlFor="consult-name" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55">
+          <label htmlFor="consult-name" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75">
             Name <span aria-hidden="true" className="text-muted-earth">*</span>
           </label>
           <input
@@ -92,7 +92,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
         </div>
 
         <div>
-          <label htmlFor="consult-mobile" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55">
+          <label htmlFor="consult-mobile" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75">
             Mobile number <span aria-hidden="true" className="text-muted-earth">*</span>
           </label>
           <input
@@ -111,7 +111,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
       </div>
 
       <div>
-        <label htmlFor="consult-email" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55">
+        <label htmlFor="consult-email" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75">
           Email <span className="font-normal normal-case tracking-normal text-forest/35">(optional)</span>
         </label>
         <input
@@ -126,7 +126,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
       </div>
 
       <div>
-        <span className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55">
+        <span className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75">
           Image <span className="font-normal normal-case tracking-normal text-forest/35">(optional)</span>
         </span>
         <div className="mt-3 flex min-h-24 items-center border border-dashed border-forest/25 bg-forest/[0.025] px-5 py-4 transition-colors focus-within:border-forest">
@@ -143,7 +143,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
             <div className="flex w-full items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="truncate font-sans text-sm font-semibold text-forest">{fileName}</p>
-                <p className="mt-1 font-sans text-xs text-forest/40">Ready to upload</p>
+                <p className="mt-1 font-sans text-xs text-forest/75">Ready to upload</p>
               </div>
               <button
                 type="button"
@@ -169,7 +169,7 @@ export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?:
       </div>
 
       <div>
-        <label htmlFor="consult-notes" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55">
+        <label htmlFor="consult-notes" className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75">
           Anything else to be noted? <span className="font-normal normal-case tracking-normal text-forest/35">(optional)</span>
         </label>
         <textarea

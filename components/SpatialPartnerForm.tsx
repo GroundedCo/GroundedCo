@@ -12,7 +12,7 @@ type SubmissionState =
 
 const inputClassName =
   'w-full border-b border-forest/20 bg-transparent px-0 py-3 font-sans text-base text-forest outline-none transition-colors placeholder:text-forest/30 focus:border-forest'
-const labelClassName = 'font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/55'
+const labelClassName = 'font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75'
 const pillClassName =
   'flex cursor-pointer items-center gap-2 border border-forest/15 px-4 py-2.5 font-sans text-sm text-forest/70 transition-colors hover:border-forest/40 has-[:checked]:border-forest has-[:checked]:bg-forest has-[:checked]:text-cream has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest'
 
@@ -78,17 +78,17 @@ export default function SpatialPartnerForm() {
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-cream">
           <Check className="h-5 w-5" aria-hidden="true" />
         </span>
-        <p className="mt-8 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/45">Pending review</p>
+        <p className="mt-8 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/75">Pending review</p>
         <h2 className="mt-3 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">
           {submission.studio || 'Your studio'} is on file
         </h2>
-        <p className="mt-6 max-w-md font-sans text-base leading-relaxed text-forest/65">
+        <p className="mt-6 max-w-md font-sans text-base leading-relaxed text-forest/75">
           Thank you for registering. Our team reviews every practice personally and will be in touch within a few working days.
         </p>
         <button
           type="button"
           onClick={() => setSubmission({ status: 'idle' })}
-          className="mt-10 font-sans text-xs font-bold uppercase tracking-[0.2em] text-forest/55 underline-offset-4 hover:text-forest hover:underline"
+          className="mt-10 font-sans text-xs font-bold uppercase tracking-[0.2em] text-forest/75 underline-offset-4 hover:text-forest hover:underline"
         >
           Register another practice
         </button>
