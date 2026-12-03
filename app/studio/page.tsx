@@ -28,7 +28,7 @@ export default async function StudioPage() {
             Grounded in<br />your vision.
           </h1>
           <p className="max-w-md font-sans text-base leading-relaxed text-forest/60">
-            Begin with a form, tune it in earth-born yarns, and see how it settles as a finished piece. When the balance feels right, share your study with our studio and we&rsquo;ll manifest it into reality, strand by strand.
+            Meaningful spaces are built on pieces that carry intention. You bring the spark and the form; our studio brings earth-born yarns, the loom, and the patience to ground your manifestation into physical reality. One strand at a time.
           </p>
         </div>
       </header>
