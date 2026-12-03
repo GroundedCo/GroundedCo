@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 
+import RugAR from '@/components/studio/RugAR'
 import ThreadStepper from '@/components/ui/thread-stepper'
+import { parseSizeFt } from '@/lib/studio/rug-model'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 
 import {
@@ -329,7 +331,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     [parsed, fills, outline, showsRug],
   )
 
-  const [view, setView] = useState<'room' | 'flat'>('room')
+  const [view, setView] = useState<'room' | 'flat' | 'ar'>('room')
   const [busy, setBusy] = useState(false)
   const fileBase = `grounded-studio-${(template?.name ?? 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
@@ -355,6 +357,11 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   const [customW, setCustomW] = useState('')
   const [customL, setCustomL] = useState('')
   const [material, setMaterial] = useState<Material>('nz_wool')
+  // Size for the 3D/AR view; an unfinished custom size falls back to 5 × 8 ft.
+  const arSize = useMemo(() => {
+    const parsedSize = parseSizeFt(sizePreset === 'custom' ? `${customW} × ${customL} ft` : sizePreset)
+    return parsedSize && parsedSize.widthFt <= 33 && parsedSize.lengthFt <= 50 ? parsedSize : { widthFt: 5, lengthFt: 8 }
+  }, [sizePreset, customW, customL])
   const [formError, setFormError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -578,20 +585,40 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
         <section aria-labelledby="studio-preview" className="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
           <div>
             <div className="mb-4 flex items-center gap-1 rounded-full bg-olive p-1 sm:w-fit" role="radiogroup" aria-label="Preview style">
-              {(['room', 'flat'] as const).map(v => (
+              {(['room', 'flat', 'ar'] as const).map(v => (
                 <button
                   key={v}
                   type="button"
                   role="radio"
                   aria-checked={view === v}
                   onClick={() => setView(v)}
-                  className={`flex-1 whitespace-nowrap rounded-full px-6 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.15em] transition-colors ${view === v ? 'bg-forest text-cream' : 'text-forest/60'}`}
+                  className={`flex-1 whitespace-nowrap rounded-full px-3 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.15em] transition-colors sm:px-6 ${view === v ? 'bg-forest text-cream' : 'text-forest/60'}`}
                 >
-                  {v === 'room' ? 'In a room' : 'Flat lay'}
+                  {v === 'room' ? 'In a room' : v === 'flat' ? 'Flat lay' : '3D · Your room'}
                 </button>
               ))}
             </div>
-            {view === 'room' ? (
+            {view === 'ar' ? (
+              <div>
+                <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Rug size">
+                  {[...SIZE_PRESETS, ...(sizePreset === 'custom' ? ['custom'] : [])].map(s => (
+                    <button
+                      key={s}
+                      type="button"
+                      role="radio"
+                      aria-checked={sizePreset === s}
+                      onClick={() => setSizePreset(s)}
+                      className={`rounded-full border px-4 py-2 font-sans text-xs font-bold transition-colors ${
+                        sizePreset === s ? 'border-forest bg-forest text-cream' : 'border-forest/15 text-forest hover:border-forest/40'
+                      }`}
+                    >
+                      {s === 'custom' ? `${arSize.widthFt} × ${arSize.lengthFt} ft` : s}
+                    </button>
+                  ))}
+                </div>
+                <RugAR parsed={parsed} fills={fills} outline={outline} size={arSize} name={template.name} />
+              </div>
+            ) : view === 'room' ? (
               <div className="relative flex h-[34rem] items-end justify-center overflow-hidden rounded-[2.5rem] bg-[linear-gradient(180deg,#efe9dc_0%,#efe9dc_38%,#d9c9ac_38%,#b89a72_100%)] pb-6 [perspective:1100px]">
                 <div className="absolute inset-x-0 top-[38%] h-px bg-deep-obsidian/10" />
                 {rugUrl && (
