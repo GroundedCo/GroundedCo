@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS public.studio_submissions (
   notes           TEXT CHECK (notes IS NULL OR char_length(notes) <= 2000),
   name            TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
   email           TEXT NOT NULL CHECK (char_length(email) BETWEEN 5 AND 254),
-  phone           TEXT NOT NULL CHECK (char_length(phone) BETWEEN 10 AND 20),
+  phone           TEXT CHECK (phone IS NULL OR char_length(phone) BETWEEN 10 AND 20),
+  project_context TEXT CHECK (project_context IS NULL OR char_length(project_context) <= 200),
   ip_hash         TEXT CHECK (ip_hash IS NULL OR char_length(ip_hash) = 64),
   status          TEXT NOT NULL DEFAULT 'new' CHECK (status IN (
     'new', 'reviewing', 'feasible', 'quoted', 'not_feasible', 'commissioned', 'closed'

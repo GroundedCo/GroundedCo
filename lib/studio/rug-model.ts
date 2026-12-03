@@ -11,9 +11,9 @@ export interface RugSize {
   lengthFt: number
 }
 
-/** Reads "5 × 8 ft" or "5.5 × 8 ft (custom)" into feet. */
+/** Reads "5 × 8 ft", "6x9 feet" or "5.5 × 8" into feet. */
 export function parseSizeFt(size: string): RugSize | null {
-  const m = size.match(/([\d.]+)\s*×\s*([\d.]+)\s*ft/)
+  const m = size.match(/(\d+(?:\.\d+)?)\s*(?:ft|feet|')?\s*[×xX*by]+\s*(\d+(?:\.\d+)?)/)
   if (!m) return null
   const widthFt = Number(m[1])
   const lengthFt = Number(m[2])

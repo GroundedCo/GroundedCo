@@ -56,20 +56,23 @@ export async function POST(request: Request) {
     const size = text(body, 'size')
     const material = text(body, 'material')
     const notes = text(body, 'notes')
+    const project = text(body, 'project')
     const name = text(body, 'name')
     const email = text(body, 'email').toLowerCase()
     const phone = text(body, 'phone')
     const outline = text(body, 'outline').toLowerCase()
     const fillsRaw = body.fills
 
-    if (!size || size.length > 60) return bad('Please choose a rug size.')
+    if (!size || size.length > 60) return bad('Please tell us the approximate dimensions.')
     if (!(material in MATERIALS)) return bad('Please choose a material.')
     if (notes.length > 2000) return bad('Notes must be 2,000 characters or fewer.')
+    if (project.length > 200) return bad('Project context must be 200 characters or fewer.')
     if (!name || name.length > 120) return bad('Please enter your name.')
     if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) return bad('Please enter a valid email address.')
+    // Phone is optional, but if given it must look like a real number.
     const phoneDigits = phone.replace(/\D/g, '')
-    if (phoneDigits.length < 10 || phoneDigits.length > 15 || phone.length > 20) {
-      return bad('Please enter a valid phone or WhatsApp number.')
+    if (phone && (phoneDigits.length < 10 || phoneDigits.length > 15 || phone.length > 20)) {
+      return bad('Please enter a valid phone or WhatsApp number, or leave it blank.')
     }
     if (!isHex(outline)) return bad('Invalid design colours.')
     if (!fillsRaw || typeof fillsRaw !== 'object' || Array.isArray(fillsRaw)) return bad('Invalid design colours.')
@@ -167,9 +170,10 @@ export async function POST(request: Request) {
       size,
       material,
       notes: notes || null,
+      project_context: project || null,
       name,
       email,
-      phone,
+      phone: phone || null,
       ip_hash: ipHash,
     })
     if (insertError) {
@@ -187,11 +191,11 @@ export async function POST(request: Request) {
           size,
           material: materialLabel,
           colors: colors.map(c => ({ ...c, isLines: c.hex === outline })),
-          name, email, phone, notes: notes || null, adminUrl,
+          name, email, phone: phone || null, notes: notes || null, project: project || null, adminUrl,
           preview: previewBytes ?? undefined,
         }),
         notifyStudioEnquiryOnTelegram({
-          name, phone, email, notes: notes || null, adminUrl,
+          name, phone: phone || null, email, notes: notes || null, project: project || null, adminUrl,
           templateName: template.name,
           size,
           material: materialLabel,

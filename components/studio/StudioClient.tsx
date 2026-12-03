@@ -97,9 +97,6 @@ const DyeRipple = memo(function DyeRipple({ ripple, onDone }: { ripple: Ripple; 
   )
 })
 
-/** Keeps a feet entry to digits and one decimal place, e.g. "5.5". */
-const feetInput = (value: string) => value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d?).*$/, '$1')
-
 function readSaved(id: string): Snapshot | null {
   try {
     const raw = localStorage.getItem(storageKey(id))
@@ -109,6 +106,16 @@ function readSaved(id: string): Snapshot | null {
   } catch {
     return null
   }
+}
+
+/** Heading and one line of guidance at the top of each step. */
+function StepIntro({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-8 max-w-3xl">
+      <h2 id={id} className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">{title}</h2>
+      <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-forest/60 sm:text-base">{children}</p>
+    </div>
+  )
 }
 
 function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick: () => void }) {
@@ -126,7 +133,7 @@ function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick:
         <span className="font-display text-2xl uppercase tracking-tighter text-forest">{template.name}</span>
         {template.description && <span className="font-sans text-sm leading-relaxed text-forest/55">{template.description}</span>}
         <span className="mt-auto pt-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-muted-earth">
-          {template.region_count > 300 ? 'Intricate' : template.region_count > 100 ? 'Detailed' : 'Bold & simple'} · Begin →
+          {template.region_count > 300 ? 'Intricate' : template.region_count > 100 ? 'Detailed' : 'Bold & simple'} · Select foundation →
         </span>
       </div>
     </button>
@@ -354,14 +361,18 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
 
   // ── Enquiry ────────────────────────────────────────────────
   const [sizePreset, setSizePreset] = useState<string>(SIZE_PRESETS[1])
-  const [customW, setCustomW] = useState('')
-  const [customL, setCustomL] = useState('')
+  const [customSize, setCustomSize] = useState('')
   const [material, setMaterial] = useState<Material>('nz_wool')
-  // Size for the 3D/AR view; an unfinished custom size falls back to 5 × 8 ft.
-  const arSize = useMemo(() => {
-    const parsedSize = parseSizeFt(sizePreset === 'custom' ? `${customW} × ${customL} ft` : sizePreset)
-    return parsedSize && parsedSize.widthFt <= 33 && parsedSize.lengthFt <= 50 ? parsedSize : { widthFt: 5, lengthFt: 8 }
-  }, [sizePreset, customW, customL])
+  // Size typed in the "Other" box, when it reads as feet (e.g. "6 × 9 ft").
+  const customFt = useMemo(() => {
+    const s = parseSizeFt(customSize)
+    return s && s.widthFt >= 1 && s.widthFt <= 33 && s.lengthFt >= 1 && s.lengthFt <= 50 ? s : null
+  }, [customSize])
+  // Size for the 3D/AR view; anything unreadable falls back to 5 × 8 ft.
+  const arSize = useMemo(
+    () => (sizePreset === 'custom' ? customFt : parseSizeFt(sizePreset)) ?? { widthFt: 5, lengthFt: 8 },
+    [sizePreset, customFt],
+  )
   const [formError, setFormError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -372,13 +383,11 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     const data = new FormData(event.currentTarget)
     let size = sizePreset
     if (sizePreset === 'custom') {
-      const w = Number(customW)
-      const l = Number(customL)
-      if (!(w >= 1 && w <= 33 && l >= 1 && l <= 50)) {
-        setFormError('Please enter a custom size between 1 and 50 feet.')
+      size = customSize.trim()
+      if (!size) {
+        setFormError('Please tell us the approximate dimensions, or write "Need guidance for my room".')
         return
       }
-      size = `${w} × ${l} ft (custom)`
     }
     setSending(true)
     try {
@@ -391,6 +400,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
         size,
         material,
         notes: data.get('notes'),
+        project: data.get('project'),
         name: data.get('name'),
         email: data.get('email'),
         phone: data.get('phone'),
@@ -427,7 +437,9 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {/* 01 — Choose */}
       {step === 'choose' && (
         <section aria-labelledby="studio-choose">
-          <h2 id="studio-choose" className="sr-only">Choose a pattern</h2>
+          <StepIntro id="studio-choose" title="Begin with a foundation">
+            Select a motif or border study shaped for stillness, rhythm, and spatial balance.
+          </StepIntro>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
           </div>
@@ -436,12 +448,16 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
 
       {/* 02 — Colour */}
       {step === 'colour' && template && (
-        <section aria-labelledby="studio-colour" className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_22rem]">
+        <section aria-labelledby="studio-colour">
+        <StepIntro id="studio-colour" title="Tune in earth-born yarns">
+          Layer natural and dyed tones to see how light and warmth shift across the surface.
+        </StepIntro>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_22rem]">
           <div className="min-w-0">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className={label}>Pattern</p>
-                <h2 id="studio-colour" className="font-display text-4xl uppercase tracking-tighter text-forest">{template.name}</h2>
+                <p className="font-display text-3xl uppercase tracking-tighter text-forest">{template.name}</p>
               </div>
               <div className="flex items-center gap-2" role="group" aria-label="Zoom">
                 <button type="button" onClick={() => setZoom(z => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={`${ghostBtn} h-10 w-10 !p-0 text-base`} aria-label="Zoom out">−</button>
@@ -564,25 +580,30 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                 <button type="button" onClick={undo} disabled={!past.length} className={ghostBtn}>↶ Undo</button>
                 <button type="button" onClick={redo} disabled={!future.length} className={ghostBtn}>Redo ↷</button>
                 <button type="button" onClick={surprise} disabled={!parsed} className={ghostBtn}>✦ Surprise</button>
-                <button type="button" onClick={reset} disabled={!coloured && outline === DEFAULT_OUTLINE} className={ghostBtn}>Reset</button>
+                <button type="button" onClick={reset} disabled={!coloured && outline === DEFAULT_OUTLINE} className={ghostBtn}>Reset palette</button>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
               <button type="button" onClick={() => go('preview')} disabled={!parsed || !coloured} className={primaryBtn}>
-                Preview your rug →
+                Next: Preview study →
               </button>
               <button type="button" onClick={() => go('choose')} className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
-                ← Choose another pattern
+                ← Choose another foundation
               </button>
             </div>
           </aside>
+        </div>
         </section>
       )}
 
       {/* 03 — Preview */}
       {step === 'preview' && template && parsed && (
-        <section aria-labelledby="studio-preview" className="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
+        <section aria-labelledby="studio-preview">
+        <StepIntro id="studio-preview" title="Study the proportion">
+          Step back and experience how the pattern and colour palette come together as a finished rug.
+        </StepIntro>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
           <div>
             <div className="mb-4 flex items-center gap-1 rounded-full bg-olive p-1 sm:w-fit" role="radiogroup" aria-label="Preview style">
               {(['room', 'flat', 'ar'] as const).map(v => (
@@ -601,20 +622,29 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
             {view === 'ar' ? (
               <div>
                 <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Rug size">
-                  {[...SIZE_PRESETS, ...(sizePreset === 'custom' ? ['custom'] : [])].map(s => (
-                    <button
-                      key={s}
-                      type="button"
-                      role="radio"
-                      aria-checked={sizePreset === s}
-                      onClick={() => setSizePreset(s)}
-                      className={`rounded-full border px-4 py-2 font-sans text-xs font-bold transition-colors ${
-                        sizePreset === s ? 'border-forest bg-forest text-cream' : 'border-forest/15 text-forest hover:border-forest/40'
-                      }`}
-                    >
-                      {s === 'custom' ? `${arSize.widthFt} × ${arSize.lengthFt} ft` : s}
-                    </button>
-                  ))}
+                  {(() => {
+                    // A typed size gets its own chip unless it matches a standard one.
+                    const customLabel = customFt ? `${customFt.widthFt} × ${customFt.lengthFt} ft` : null
+                    const presets: string[] = [...SIZE_PRESETS]
+                    const chips = customLabel && !presets.includes(customLabel) ? [...presets, 'custom'] : presets
+                    return chips.map(s => {
+                      const selected = sizePreset === s || (sizePreset === 'custom' && s === customLabel)
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setSizePreset(s)}
+                          className={`rounded-full border px-4 py-2 font-sans text-xs font-bold transition-colors ${
+                            selected ? 'border-forest bg-forest text-cream' : 'border-forest/15 text-forest hover:border-forest/40'
+                          }`}
+                        >
+                          {s === 'custom' ? customLabel : s}
+                        </button>
+                      )
+                    })
+                  })()}
                 </div>
                 <RugAR parsed={parsed} fills={fills} outline={outline} size={arSize} name={template.name} />
               </div>
@@ -637,14 +667,14 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               </div>
             )}
             <p className="mt-3 font-sans text-xs leading-relaxed text-forest/45">
-              Screens show colour differently from yarn. Our studio confirms every shade against physical yarn before weaving.
+              Screen colours vary by display; physical yarn swatches can be shared once your study is sent.
             </p>
           </div>
 
           <div className="flex flex-col gap-6">
             <div>
               <p className={label}>Your design</p>
-              <h2 id="studio-preview" className="mt-1 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">{template.name}</h2>
+              <p className="mt-1 font-display text-4xl uppercase leading-[0.9] tracking-tighter text-forest">{template.name}</p>
             </div>
             <div className="rounded-[2rem] border border-forest/10 bg-wool-white p-5">
               <p className={`${label} mb-3`}>Colours used · {usedColors.length}</p>
@@ -662,11 +692,12 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               <button type="button" onClick={downloadPng} disabled={busy} className={ghostBtn}>{busy ? 'Preparing…' : '↓ Image'}</button>
               <button type="button" onClick={downloadSvg} className={ghostBtn}>↓ SVG</button>
             </div>
-            <button type="button" onClick={() => go('request')} className={primaryBtn}>Next: size &amp; material →</button>
+            <button type="button" onClick={() => go('request')} className={primaryBtn}>Continue to request →</button>
             <button type="button" onClick={() => go('colour')} className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
               ← Keep colouring
             </button>
           </div>
+        </div>
         </section>
       )}
 
@@ -674,10 +705,9 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {step === 'request' && template && parsed && (
         <section aria-labelledby="studio-request" className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <p className={label}>Custom rug enquiry</p>
-            <h2 id="studio-request" className="mt-1 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">Make it real</h2>
+            <h2 id="studio-request" className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">Share your study with our studio</h2>
             <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-forest/60">
-              Send your design to our studio. We&rsquo;ll review it for weaving, confirm yarn colours and come back to you with a quotation. This is an enquiry, not a purchase.
+              No commitment yet. Every study is reviewed personally&mdash;never rushed, never mass-made&mdash;to guide sizing, yarn samples, and loom timelines.
             </p>
             <div className="mt-6 flex justify-center rounded-[2rem] bg-olive/40 p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -686,8 +716,23 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
           </div>
 
           <form onSubmit={submit} className="space-y-6 border border-forest/10 bg-wool-white p-6 shadow-[0_30px_80px_-50px_rgba(1,71,46,0.45)] sm:p-10" noValidate>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block sm:col-span-2">
+                <span className={`${label} mb-2 block`}>Name *</span>
+                <input name="name" required maxLength={120} autoComplete="name" className={field} placeholder="Your name" />
+              </label>
+              <label className="block">
+                <span className={`${label} mb-2 block`}>Email *</span>
+                <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} placeholder="Where should we send your studio notes?" />
+              </label>
+              <label className="block">
+                <span className={`${label} mb-2 block`}>Phone / WhatsApp <span className="font-normal normal-case tracking-normal text-forest/40">(optional)</span></span>
+                <input name="phone" type="tel" maxLength={20} autoComplete="tel" className={field} placeholder="For quicker coordination if you prefer" />
+              </label>
+            </div>
+
             <fieldset>
-              <legend className={`${label} mb-3`}>Rug size *</legend>
+              <legend className={`${label} mb-3`}>Approximate dimensions *</legend>
               <div className="flex flex-wrap gap-2">
                 {[...SIZE_PRESETS, 'custom'].map(s => (
                   <button
@@ -699,21 +744,19 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                       sizePreset === s ? 'border-forest bg-forest text-cream' : 'border-forest/15 text-forest hover:border-forest/40'
                     }`}
                   >
-                    {s === 'custom' ? 'Custom size' : s}
+                    {s === 'custom' ? 'Other / not sure' : s}
                   </button>
                 ))}
               </div>
               {sizePreset === 'custom' && (
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <label className="block">
-                    <span className="mb-1 block font-sans text-xs text-forest/50">Width (ft)</span>
-                    <input inputMode="decimal" value={customW} onChange={e => setCustomW(feetInput(e.target.value))} className={field} placeholder="6" />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block font-sans text-xs text-forest/50">Length (ft)</span>
-                    <input inputMode="decimal" value={customL} onChange={e => setCustomL(feetInput(e.target.value))} className={field} placeholder="9" />
-                  </label>
-                </div>
+                <input
+                  aria-label="Approximate dimensions"
+                  value={customSize}
+                  onChange={e => setCustomSize(e.target.value)}
+                  maxLength={60}
+                  className={`${field} mt-3`}
+                  placeholder={'e.g., 6 × 9 ft, 8 × 10 ft, or "Need guidance for my room"'}
+                />
               )}
             </fieldset>
 
@@ -735,31 +778,24 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
             </fieldset>
 
             <label className="block">
-              <span className={`${label} mb-2 block`}>Anything else?</span>
-              <textarea name="notes" rows={4} maxLength={2000} className={field} placeholder="Room, pile height, colours to match, timeline…" />
+              <span className={`${label} mb-2 block`}>Project context <span className="font-normal normal-case tracking-normal text-forest/40">(optional)</span></span>
+              <input name="project" maxLength={200} className={field} placeholder="Home, living room, bedroom, or architect/interior project" />
             </label>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className={`${label} mb-2 block`}>Your name *</span>
-                <input name="name" required maxLength={120} autoComplete="name" className={field} />
-              </label>
-              <label className="block">
-                <span className={`${label} mb-2 block`}>Email *</span>
-                <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
-              </label>
-              <label className="block">
-                <span className={`${label} mb-2 block`}>Phone / WhatsApp *</span>
-                <input name="phone" type="tel" required maxLength={20} autoComplete="tel" className={field} />
-              </label>
-            </div>
+            <label className="block">
+              <span className={`${label} mb-2 block`}>Notes for the studio</span>
+              <textarea name="notes" rows={4} maxLength={2000} className={field} placeholder="Tell us about your room's light, flooring, timeline, or any questions you have." />
+            </label>
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
             {formError && <p role="alert" className="rounded-2xl border border-maroon/20 bg-maroon/5 px-4 py-3 font-sans text-sm text-maroon">{formError}</p>}
 
             <button type="submit" disabled={sending} className={`${primaryBtn} w-full`}>
-              {sending ? 'Sending your design…' : 'Send to the studio'}
+              {sending ? 'Sending your study…' : 'Send study to studio'}
             </button>
+            <p className="-mt-2 text-center font-sans text-xs leading-relaxed text-forest/50">
+              We personally review every submission and reply with thoughts on scale, yarn materiality, and next steps.
+            </p>
             <button type="button" onClick={() => go('preview')} className="w-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
               ← Back to preview
             </button>
@@ -770,10 +806,9 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {/* Sent */}
       {step === 'sent' && (
         <section className="mx-auto max-w-xl py-16 text-center" aria-live="polite">
-          <p className={label}>Design received</p>
-          <h2 className="mt-3 font-display text-6xl uppercase leading-[0.9] tracking-tighter text-maroon">It&rsquo;s on our loom table</h2>
+          <h2 className="font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-6xl">Your study has reached the studio.</h2>
           <p className="mt-6 font-sans text-base leading-relaxed text-forest/60">
-            Thank you. Our studio will review your design, check it against our yarns and reach out with feasibility and a quotation.
+            We&rsquo;ve saved your pattern, colour choices, and notes. Our team is reviewing your piece now and will reach out shortly to shape the next step strand by strand.
           </p>
           <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
             <button type="button" onClick={() => go('choose')} className={primaryBtn}>Design another</button>

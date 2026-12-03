@@ -87,13 +87,14 @@ export async function notifyConsultationOnTelegram(notification: ConsultationNot
 
 interface StudioNotification {
   name: string
-  phone: string
+  phone: string | null
   email: string
   templateName: string
   size: string
   material: string
   colors: string
   notes: string | null
+  project: string | null
   adminUrl: string
   preview?: Buffer
 }
@@ -117,8 +118,9 @@ export async function notifyStudioEnquiryOnTelegram(notification: StudioNotifica
     `Colours: ${notification.colors}`,
     '',
     `Name: ${notification.name}`,
-    `Phone: ${notification.phone}`,
+    `Phone: ${notification.phone || 'Not given'}`,
     `Email: ${notification.email}`,
+    `Project: ${notification.project || 'Not given'}`,
     `Notes: ${notification.notes ? notification.notes.slice(0, 500) : 'None'}`,
     '',
     `Open admin: ${notification.adminUrl}`,

@@ -20,7 +20,8 @@ interface Submission {
   notes: string | null
   name: string
   email: string
-  phone: string
+  phone: string | null
+  project_context: string | null
   status: SubmissionStatus
   quote_amount: number | null
   admin_notes: string | null
@@ -158,6 +159,12 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
           </div>
 
           <div className="rounded-2xl border border-forest/10 bg-cream p-5">
+            {submission.project_context && (
+              <>
+                <p className={labelClass}>Project context</p>
+                <p className="mb-4 font-sans text-sm text-deep-obsidian/70">{submission.project_context}</p>
+              </>
+            )}
             <p className={labelClass}>Customer notes</p>
             <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-deep-obsidian/70">{submission.notes || 'No notes.'}</p>
           </div>
@@ -200,18 +207,20 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
             <p className={labelClass}>Update the customer</p>
             <p className="mb-3 font-sans text-xs text-deep-obsidian/45">Opens a message pre-filled from the status and quote above. Review it before sending.</p>
             <div className="flex flex-wrap gap-2">
-              <a
-                href={`https://wa.me/${whatsappNumber(submission.phone)}?text=${encodeURIComponent(message)}`}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClass}
-              >
-                WhatsApp ↗
-              </a>
+              {submission.phone && (
+                <a
+                  href={`https://wa.me/${whatsappNumber(submission.phone)}?text=${encodeURIComponent(message)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonClass}
+                >
+                  WhatsApp ↗
+                </a>
+              )}
               <a href={`mailto:${submission.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`} className={buttonClass}>Email ↗</a>
-              <a href={`tel:${submission.phone}`} className={buttonClass}>Call</a>
+              {submission.phone && <a href={`tel:${submission.phone}`} className={buttonClass}>Call</a>}
             </div>
-            <p className="mt-3 font-sans text-xs text-deep-obsidian/50">{submission.email} · {submission.phone}</p>
+            <p className="mt-3 font-sans text-xs text-deep-obsidian/50">{submission.email}{submission.phone ? ` · ${submission.phone}` : ' · No phone given'}</p>
           </div>
         </div>
       </div>
@@ -232,7 +241,7 @@ export default function EnquiriesPanel() {
   const fetchRows = useCallback(
     () => supabase
       .from('studio_submissions')
-      .select('id, template_name, template_url, design, preview_path, size, material, notes, name, email, phone, status, quote_amount, admin_notes, created_at')
+      .select('id, template_name, template_url, design, preview_path, size, material, notes, project_context, name, email, phone, status, quote_amount, admin_notes, created_at')
       .order('created_at', { ascending: false }),
     [supabase],
   )
@@ -253,7 +262,7 @@ export default function EnquiriesPanel() {
   const q = search.trim().toLowerCase()
   const filtered = rows.filter(r =>
     (filter === 'all' || r.status === filter) &&
-    (!q || [r.name, r.email, r.phone, r.template_name, r.notes ?? ''].some(v => v.toLowerCase().includes(q))),
+    (!q || [r.name, r.email, r.phone ?? '', r.template_name, r.notes ?? '', r.project_context ?? ''].some(v => v.toLowerCase().includes(q))),
   )
 
   return (

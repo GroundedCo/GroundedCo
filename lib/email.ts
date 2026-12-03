@@ -196,8 +196,9 @@ export interface StudioEnquiryAlert {
   colors: Array<{ name: string; hex: string; c: number | null; m: number | null; y: number | null; k: number | null; isLines: boolean }>
   name: string
   email: string
-  phone: string
+  phone: string | null
   notes: string | null
+  project: string | null
   adminUrl: string
   preview?: Buffer
 }
@@ -218,7 +219,8 @@ export async function sendStudioAlertEmail(alert: StudioEnquiryAlert) {
     ['Material', alert.material],
     ['Name', alert.name],
     ['Email', alert.email],
-    ['Phone / WhatsApp', alert.phone],
+    ['Phone / WhatsApp', alert.phone || 'Not given'],
+    ['Project', alert.project?.trim() || 'Not given'],
     ['Notes', alert.notes?.trim() || 'None'],
   ]
   const colourLine = (c: StudioEnquiryAlert['colors'][number]) =>

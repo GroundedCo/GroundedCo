@@ -25,10 +25,10 @@ export default async function StudioPage() {
         <p className="mb-6 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/45">The Grounded Studio</p>
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.2fr_1fr]">
           <h1 className="font-display text-6xl uppercase leading-[0.86] tracking-tighter text-maroon sm:text-7xl lg:text-8xl">
-            Don&rsquo;t just buy a rug.<br />Create yours.
+            Grounded in<br />your vision.
           </h1>
           <p className="max-w-md font-sans text-base leading-relaxed text-forest/60">
-            Pick a pattern, colour it with our yarn palette and see it as a finished rug. When it feels like yours, send it to our studio and we&rsquo;ll weave the conversation from there.
+            Begin with a form, tune it in earth-born yarns, and see how it settles as a finished piece. When the balance feels right, share your study with our studio and we&rsquo;ll manifest it into reality, strand by strand.
           </p>
         </div>
       </header>
@@ -36,6 +36,10 @@ export default async function StudioPage() {
       <div className="mx-auto max-w-7xl px-6 pb-24 md:px-12">
         <StudioClient templates={templates} colors={colors} />
       </div>
+
+      <p className="border-t border-forest/10 px-6 py-10 text-center font-display text-2xl uppercase tracking-tighter text-forest/35 sm:text-3xl">
+        Woven from heritage, designed for you.
+      </p>
 
       <SubFooter />
     </main>
