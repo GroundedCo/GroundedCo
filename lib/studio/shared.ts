@@ -51,6 +51,11 @@ export const SUBMISSION_STATUSES = {
 export type SubmissionStatus = keyof typeof SUBMISSION_STATUSES
 
 export const DEFAULT_OUTLINE = '#1a1714'
+
+/** Shapes a rug traced from a customer's photo can have. */
+export type RugShape = 'rect' | 'round' | 'free'
+export const RUG_SHAPES: readonly RugShape[] = ['rect', 'round', 'free']
+export const RUG_SHAPE_NAMES: Record<RugShape, string> = { rect: 'Rectangle', round: 'Round or oval', free: 'Freeform' }
 export const BLANK_FILL = '#fefae0'
 
 /** Used when Supabase has no studio tables yet (or can't be reached). */

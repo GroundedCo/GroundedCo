@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { materialLabel, SUBMISSION_STATUSES, type SubmissionStatus } from '@/lib/studio/shared'
+import { materialLabel, RUG_SHAPE_NAMES, SUBMISSION_STATUSES, type RugShape, type SubmissionStatus } from '@/lib/studio/shared'
 import { designMarkup, downloadBlob, loadTemplate } from '@/lib/studio/template'
 import { createClient } from '@/lib/supabase/client'
 
@@ -19,6 +19,8 @@ interface Submission {
     colors: DesignColor[]
     /** Set when the customer traced their own rug photo: both files live in studio-previews. */
     source?: 'photo'
+    /** The traced rug's outline; older photo enquiries have none (rectangle). */
+    shape?: RugShape
     template_path?: string | null
     photo_path?: string | null
   }
@@ -166,6 +168,9 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
             <div className="rounded-2xl border border-forest/10 bg-cream p-5">
               <p className={labelClass}>Customer&rsquo;s rug photo</p>
               <p className="mb-3 font-sans text-xs text-deep-obsidian/50">The design above was traced from this photo in the customer&rsquo;s browser.</p>
+              <p className="mb-3 font-sans text-sm text-deep-obsidian">
+                Rug shape: <strong>{RUG_SHAPE_NAMES[submission.design.shape ?? 'rect'] ?? RUG_SHAPE_NAMES.rect}</strong>
+              </p>
               {photoPath ? (
                 photoUrl ? (
                   <a href={photoUrl} target="_blank" rel="noreferrer" className="block">

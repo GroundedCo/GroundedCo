@@ -227,8 +227,10 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   // ── From the customer's own rug photo ──────────────────────
   const [photoMode, setPhotoMode] = useState(false)
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null)
+  const [photoShape, setPhotoShape] = useState<PhotoTraceResult['shape']>('rect')
 
   function applyPhotoTrace(result: PhotoTraceResult, photo: Blob) {
+    setPhotoShape(result.shape)
     setTemplate({ id: PHOTO_ID, name: 'Your rug', description: null, svg_url: '', region_count: result.template.regions.length })
     setParsed(result.template)
     setLoadError('')
@@ -455,6 +457,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       if (template.id === PHOTO_ID) {
         body.set('template', new Blob([serializeTemplate(parsed)], { type: 'image/svg+xml' }), 'design.svg')
         if (photoBlob) body.set('photo', photoBlob, 'rug-photo.jpg')
+        body.set('shape', photoShape)
       }
       const res = await fetch('/api/studio-enquiries', { method: 'POST', body })
       const result = (await res.json().catch(() => ({}))) as { error?: string }

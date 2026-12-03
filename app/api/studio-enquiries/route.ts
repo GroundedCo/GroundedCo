@@ -8,7 +8,9 @@ import {
   FALLBACK_COLORS,
   FALLBACK_TEMPLATES,
   MATERIALS,
+  RUG_SHAPES,
   isHex,
+  type RugShape,
   type StudioColor,
 } from '@/lib/studio/shared'
 import { serializeTemplate } from '@/lib/studio/template'
@@ -125,7 +127,10 @@ export async function POST(request: Request) {
     const fromPhoto = templateId === PHOTO_TEMPLATE_ID
     let tracedSvg: string | null = null
     let photoBytes: Buffer | null = null
+    let shape: RugShape = 'rect'
     if (fromPhoto) {
+      const sentShape = form.get('shape')
+      if (typeof sentShape === 'string' && (RUG_SHAPES as readonly string[]).includes(sentShape)) shape = sentShape as RugShape
       const file = form.get('template')
       if (!(file instanceof File) || file.size === 0 || file.size > MAX_TEMPLATE_BYTES) return bad('Your traced design could not be read. Please trace it again.')
       const cleaned = cleanTracedSvg(await file.text())
@@ -222,7 +227,7 @@ export async function POST(request: Request) {
       template_name: template.name,
       template_url: fromPhoto ? '' : template.svg_url,
       design: fromPhoto
-        ? { fills, outline, colors, source: 'photo', template_path: templatePath, photo_path: photoPath }
+        ? { fills, outline, colors, source: 'photo', shape, template_path: templatePath, photo_path: photoPath }
         : { fills, outline, colors },
       preview_path: previewPath,
       size,
