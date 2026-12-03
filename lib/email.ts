@@ -183,6 +183,98 @@ function detailTable(rows: [string, string][]) {
   </table>`
 }
 
+// ─── The Grounded Studio ─────────────────────────────────────
+//
+// Team alert for each custom rug design. Recipients: STUDIO_ALERT_EMAIL_TO
+// (optional, comma-separated), else BID_ALERT_EMAIL_TO. Sender: same as the
+// partner emails. The design image is attached and shown inline.
+
+export interface StudioEnquiryAlert {
+  templateName: string
+  size: string
+  material: string
+  colors: Array<{ name: string; hex: string; c: number | null; m: number | null; y: number | null; k: number | null; isLines: boolean }>
+  name: string
+  email: string
+  phone: string
+  notes: string | null
+  adminUrl: string
+  preview?: Buffer
+}
+
+export async function sendStudioAlertEmail(alert: StudioEnquiryAlert) {
+  const to = (process.env.STUDIO_ALERT_EMAIL_TO || process.env.BID_ALERT_EMAIL_TO || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (to.length === 0) {
+    console.warn('Studio alert emails are not configured (STUDIO_ALERT_EMAIL_TO / BID_ALERT_EMAIL_TO)')
+    return false
+  }
+
+  const rows: [string, string][] = [
+    ['Pattern', alert.templateName],
+    ['Size', alert.size],
+    ['Material', alert.material],
+    ['Name', alert.name],
+    ['Email', alert.email],
+    ['Phone / WhatsApp', alert.phone],
+    ['Notes', alert.notes?.trim() || 'None'],
+  ]
+  const colourLine = (c: StudioEnquiryAlert['colors'][number]) =>
+    `${c.name}${c.isLines ? ' (lines)' : ''} ${c.hex.toUpperCase()}${c.c === null ? '' : ` · C${c.c} M${c.m} Y${c.y} K${c.k}`}`
+
+  const text = [
+    `New Grounded Studio design: ${alert.templateName}`,
+    '',
+    ...rows.map(([k, v]) => `${k}: ${v}`),
+    '',
+    'Colours:',
+    ...alert.colors.map((c) => `  · ${colourLine(c)}`),
+    '',
+    `Review in admin: ${alert.adminUrl}`,
+  ].join('\n')
+
+  const swatches = alert.colors
+    .map(
+      (c) => `<tr>
+      <td style="padding:6px 10px 6px 0;width:22px"><span style="display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid #d9d6c8;background:${escapeHtml(c.hex)}"></span></td>
+      <td style="padding:6px 0;font-size:14px"><strong>${escapeHtml(c.name)}</strong>${c.isLines ? ' <span style="color:#6b6b6b">(lines)</span>' : ''}</td>
+      <td style="padding:6px 0;font-size:12px;color:#6b6b6b;text-align:right;font-family:monospace">${escapeHtml(c.hex.toUpperCase())}${c.c === null ? '' : ` · C${c.c} M${c.m} Y${c.y} K${c.k}`}</td>
+    </tr>`,
+    )
+    .join('')
+
+  const html = `
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a2e22">
+  <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6b8f71;margin:0 0 8px">The Grounded Studio · New design</p>
+  <h1 style="font-size:28px;margin:0 0 4px;color:#800000">${escapeHtml(alert.templateName)}</h1>
+  <p style="font-size:15px;margin:0 0 20px">${escapeHtml(alert.size)} · ${escapeHtml(alert.material)}</p>
+  ${alert.preview ? '<p style="margin:0 0 24px;text-align:center;background:#e9edc9;border-radius:16px;padding:16px"><img src="cid:studio-design" alt="Customer design" style="max-width:100%;max-height:420px" /></p>' : ''}
+  ${detailTable(rows)}
+  <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6b8f71;margin:24px 0 6px">Colours · ${alert.colors.length}</p>
+  <table style="width:100%;border-collapse:collapse">${swatches}</table>
+  <p style="margin:28px 0 0">
+    <a href="${escapeHtml(alert.adminUrl)}" style="display:inline-block;background:#004d2c;color:#fdf9e1;text-decoration:none;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 24px;border-radius:999px">Review design in admin</a>
+  </p>
+</div>`
+
+  const body: Record<string, unknown> = {
+    from: partnerSender(),
+    to,
+    reply_to: alert.email,
+    subject: `New Studio design: ${alert.templateName} · ${alert.size} — ${alert.name}`,
+    text,
+    html,
+  }
+  if (alert.preview) {
+    body.attachments = [
+      { filename: 'design.png', content: alert.preview.toString('base64'), content_type: 'image/png', content_id: 'studio-design' },
+    ]
+  }
+  return sendResendEmail(body)
+}
+
 export interface PartnerRegistration {
   studioName: string
   leadDesigner: string

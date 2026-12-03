@@ -246,6 +246,182 @@
   }
 }
 
+/* ─── Site dock: the Studio's yarn bead turns once on load ─── */
+@keyframes yarn-turn {
+  from {
+    transform: rotate(-180deg) scale(0.6);
+  }
+
+  to {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* ─── Thread Stepper (components/ui/thread-stepper.tsx) ─────
+   A forest thread runs through yarn-like beads; --n is the step count and
+   --p the progress from 0 to 1. Bead centres sit at the middle of each
+   column, so the rail starts and ends half a column in. */
+.thr {
+  --bead: 2.75rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thr__rail,
+.thr__thread {
+  position: absolute;
+  top: calc(var(--bead) / 2 - 1px);
+  left: calc(100% / var(--n) / 2);
+  right: calc(100% / var(--n) / 2);
+  height: 2px;
+  border-radius: 999px;
+}
+
+.thr__rail {
+  background: rgb(1 71 46 / 0.12);
+}
+
+.thr__thread {
+  background: var(--color-forest);
+  transform-origin: left center;
+  transform: scaleX(var(--p));
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.thr__step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.thr__bead {
+  display: grid;
+  place-items: center;
+  width: var(--bead);
+  height: var(--bead);
+  margin-bottom: 0.4rem;
+  border: 2px solid rgb(1 71 46 / 0.2);
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: rgb(1 71 46 / 0.4);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease, transform 0.2s ease;
+}
+
+.thr__bead:disabled {
+  cursor: default;
+}
+
+.thr__bead:not(:disabled):hover {
+  transform: scale(1.06);
+}
+
+.thr__bead:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 4px;
+}
+
+.thr__step[data-state="current"] .thr__bead {
+  border-color: var(--color-forest);
+  color: var(--color-forest);
+  animation: thr-pulse 2.2s ease-out infinite;
+}
+
+.thr__step[data-state="done"] .thr__bead {
+  border-color: var(--color-forest);
+  background: var(--color-forest);
+  color: var(--color-cream);
+}
+
+.thr__bead svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.thr__bead svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: thr-tick 0.45s 0.15s ease-out forwards;
+}
+
+.thr__title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: rgb(1 71 46 / 0.35);
+  transition: color 0.4s ease;
+}
+
+.thr__step[data-state="current"] .thr__title {
+  color: var(--color-forest);
+}
+
+.thr__step[data-state="done"] .thr__title {
+  color: rgb(1 71 46 / 0.7);
+}
+
+.thr__hint {
+  display: none;
+  max-width: 11rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: rgb(1 71 46 / 0.45);
+}
+
+@media (min-width: 640px) {
+  .thr__title {
+    font-size: 1.5rem;
+  }
+
+  .thr__hint {
+    display: block;
+  }
+}
+
+/* The global reduced-motion rule drops fill-mode, so show the tick outright */
+@media (prefers-reduced-motion: reduce) {
+  .thr__bead svg path {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes thr-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes thr-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(163 177 138 / 0.6);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(163 177 138 / 0);
+  }
+}
+
 /* Prevent animations from leaving elements stuck at opacity:0 */
 @media (prefers-reduced-motion: reduce) {
 

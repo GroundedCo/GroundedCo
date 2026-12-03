@@ -3,6 +3,7 @@ export default function SubFooter() {
 
   const links = [
     { label: 'About', href: '/about' },
+    { label: 'Studio', href: '/studio' },
     { label: 'Contact', href: '/contact' },
     { label: 'Privacy', href: '/privacy' },
     { label: 'Shipping', href: '/shipping' },
@@ -17,7 +18,7 @@ export default function SubFooter() {
         </span>
 
         {/* Links */}
-        <nav className="flex items-center gap-6">
+        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           {links.map((link) => (
             <a
               key={link.label}

@@ -2,6 +2,7 @@ import HeroSection from '@/components/HeroSection'
 import InfiniteCarousel from '@/components/InfiniteCarousel'
 import TryItOutSection  from '@/components/TryItOutSection'
 import SubFooter        from '@/components/SubFooter'
+import SiteDock         from '@/components/SiteDock'
 import {
   getCarouselProducts,
   getFeaturedProducts,
@@ -35,6 +36,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-cream">
+      <SiteDock />
       <HeroSection />
       <InfiniteCarousel products={carouselProducts} />
       <TryItOutSection products={featuredProducts} />

@@ -1,0 +1,642 @@
+'use client'
+
+import Link from 'next/link'
+
+import ThreadStepper from '@/components/ui/thread-stepper'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+
+import {
+  BLANK_FILL,
+  DEFAULT_OUTLINE,
+  MATERIALS,
+  SIZE_PRESETS,
+  isDark,
+  type Material,
+  type StudioColor,
+  type StudioTemplate,
+} from '@/lib/studio/shared'
+import {
+  designMarkup,
+  downloadBlob,
+  loadTemplate,
+  markupToPng,
+  type ParsedTemplate,
+} from '@/lib/studio/template'
+
+type Step = 'choose' | 'colour' | 'preview' | 'request' | 'sent'
+type Mode = 'one' | 'mirror' | 'match'
+interface Snapshot { fills: Record<string, string>; outline: string }
+
+const STEPS: Array<{ id: Exclude<Step, 'sent'>; title: string; hint: string }> = [
+  { id: 'choose', title: 'Choose', hint: 'Pick a pattern' },
+  { id: 'colour', title: 'Colour', hint: 'Fill it with our yarns' },
+  { id: 'preview', title: 'Preview', hint: 'See it as a rug' },
+  { id: 'request', title: 'Request', hint: 'Send it to our studio' },
+]
+
+const MODES: Array<{ key: Mode; label: string; hint: string }> = [
+  { key: 'one', label: 'Single', hint: 'Colour one area at a time' },
+  { key: 'mirror', label: 'Mirror', hint: 'Colour mirrored areas together' },
+  { key: 'match', label: 'Matching', hint: 'Colour every matching shape' },
+]
+
+const storageKey = (id: string) => `grounded-studio:${id}`
+const label = 'font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/50'
+const pill = 'inline-flex items-center justify-center gap-2 rounded-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] transition-colors disabled:cursor-not-allowed disabled:opacity-35'
+const primaryBtn = `${pill} bg-forest px-7 py-4 text-cream hover:bg-sage hover:text-forest`
+const ghostBtn = `${pill} border border-forest/20 px-5 py-3 text-forest hover:border-forest hover:bg-forest hover:text-cream`
+const field = 'w-full rounded-2xl border border-forest/15 bg-cream px-4 py-3 font-sans text-sm text-deep-obsidian placeholder:text-deep-obsidian/30 focus:border-forest focus:outline-none'
+
+const RegionPath = memo(function RegionPath({ id, d, fill }: { id: string; d: string; fill: string }) {
+  return <path data-id={id} d={d} fill={fill} />
+})
+
+function readSaved(id: string): Snapshot | null {
+  try {
+    const raw = localStorage.getItem(storageKey(id))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Snapshot
+    return parsed && typeof parsed.fills === 'object' && typeof parsed.outline === 'string' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className="group flex flex-col overflow-hidden rounded-[2rem] border border-forest/10 bg-wool-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-forest/30 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+    >
+      <div className="flex aspect-[4/5] items-center justify-center bg-olive/50 p-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={template.svg_url} alt="" loading="lazy" className="h-full w-full object-contain drop-shadow-sm transition-transform duration-500 group-hover:scale-[1.03]" />
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-5">
+        <span className="font-display text-2xl uppercase tracking-tighter text-forest">{template.name}</span>
+        {template.description && <span className="font-sans text-sm leading-relaxed text-forest/55">{template.description}</span>}
+        <span className="mt-auto pt-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-muted-earth">
+          {template.region_count > 300 ? 'Intricate' : template.region_count > 100 ? 'Detailed' : 'Bold & simple'} · Begin →
+        </span>
+      </div>
+    </button>
+  )
+}
+
+export default function StudioClient({ templates, colors }: { templates: StudioTemplate[]; colors: StudioColor[] }) {
+  const [step, setStep] = useState<Step>('choose')
+  const [template, setTemplate] = useState<StudioTemplate | null>(null)
+  const [parsed, setParsed] = useState<ParsedTemplate | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [fills, setFills] = useState<Record<string, string>>({})
+  const [outline, setOutline] = useState(DEFAULT_OUTLINE)
+  const [past, setPast] = useState<Snapshot[]>([])
+  const [future, setFuture] = useState<Snapshot[]>([])
+  const [active, setActive] = useState<StudioColor>(colors[0])
+  const [mode, setMode] = useState<Mode>('mirror')
+  const [zoom, setZoom] = useState(1)
+  const [restored, setRestored] = useState(false)
+  const topRef = useRef<HTMLDivElement>(null)
+
+  const scrollTop = () => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const go = (next: Step) => { setStep(next); scrollTop() }
+
+  // ── Template loading ───────────────────────────────────────
+  async function pickTemplate(t: StudioTemplate) {
+    setTemplate(t)
+    setParsed(null)
+    setLoadError('')
+    setPast([])
+    setFuture([])
+    setZoom(1)
+    const saved = readSaved(t.id)
+    setFills(saved?.fills ?? {})
+    setOutline(saved?.outline ?? DEFAULT_OUTLINE)
+    setRestored(Boolean(saved && Object.keys(saved.fills).length))
+    go('colour')
+    try {
+      setParsed(await loadTemplate(t.svg_url))
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load this pattern.')
+    }
+  }
+
+  // Autosave the design in this browser
+  useEffect(() => {
+    if (!template || !parsed) return
+    try {
+      localStorage.setItem(storageKey(template.id), JSON.stringify({ fills, outline }))
+    } catch { /* storage unavailable: design simply isn't remembered */ }
+  }, [template, parsed, fills, outline])
+
+  const groups = useMemo(() => {
+    const sym = new Map<string, string[]>()
+    const shape = new Map<string, string[]>()
+    for (const r of parsed?.regions ?? []) {
+      sym.set(r.sym, [...(sym.get(r.sym) ?? []), r.id])
+      shape.set(r.shape, [...(shape.get(r.shape) ?? []), r.id])
+    }
+    const byId = new Map((parsed?.regions ?? []).map(r => [r.id, r]))
+    return { sym, shape, byId }
+  }, [parsed])
+
+  // ── Editing ────────────────────────────────────────────────
+  const commit = useCallback((next: Snapshot) => {
+    setPast(p => [...p.slice(-79), { fills, outline }])
+    setFuture([])
+    setFills(next.fills)
+    setOutline(next.outline)
+  }, [fills, outline])
+
+  function paint(id: string) {
+    const region = groups.byId.get(id)
+    if (!region) return
+    const ids = mode === 'mirror' ? groups.sym.get(region.sym) ?? [id]
+      : mode === 'match' ? groups.shape.get(region.shape) ?? [id]
+      : [id]
+    if (ids.every(i => fills[i] === active.hex)) return
+    const nextFills = { ...fills }
+    for (const i of ids) nextFills[i] = active.hex
+    commit({ fills: nextFills, outline })
+  }
+
+  function onCanvasClick(event: MouseEvent<SVGSVGElement>) {
+    const id = (event.target as Element).getAttribute?.('data-id')
+    if (id) paint(id)
+  }
+
+  function undo() {
+    const prev = past[past.length - 1]
+    if (!prev) return
+    setPast(p => p.slice(0, -1))
+    setFuture(f => [{ fills, outline }, ...f])
+    setFills(prev.fills)
+    setOutline(prev.outline)
+  }
+
+  function redo() {
+    const next = future[0]
+    if (!next) return
+    setFuture(f => f.slice(1))
+    setPast(p => [...p, { fills, outline }])
+    setFills(next.fills)
+    setOutline(next.outline)
+  }
+
+  function reset() {
+    if (!Object.keys(fills).length && outline === DEFAULT_OUTLINE) return
+    commit({ fills: {}, outline: DEFAULT_OUTLINE })
+    setRestored(false)
+  }
+
+  function surprise() {
+    if (!parsed) return
+    const pool = [...colors].sort(() => Math.random() - 0.5)
+    const picks = pool.slice(0, Math.min(pool.length, 3 + Math.floor(Math.random() * 3)))
+    const lines = [...colors].sort((a, b) => (isDark(a.hex) ? 0 : 1) - (isDark(b.hex) ? 0 : 1))[Math.floor(Math.random() * 2)] ?? colors[0]
+    const salt = Math.floor(Math.random() * 1000)
+    const nextFills: Record<string, string> = {}
+    for (const r of parsed.regions) nextFills[r.id] = picks[(Number(r.shape) * 31 + salt) % picks.length].hex
+    commit({ fills: nextFills, outline: lines.hex })
+  }
+
+  useEffect(() => {
+    if (step !== 'colour') return
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+      e.preventDefault()
+      if (e.shiftKey) redo()
+      else undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const coloured = parsed ? parsed.regions.filter(r => fills[r.id]).length : 0
+  const usedColors = useMemo(() => {
+    const hexes = new Set([outline, ...Object.values(fills)])
+    return [...hexes].map(hex => colors.find(c => c.hex.toLowerCase() === hex.toLowerCase()) ?? { id: hex, name: 'Custom', hex, c: 0, m: 0, y: 0, k: 0 })
+  }, [fills, outline, colors])
+
+  // ── Preview image ──────────────────────────────────────────
+  const showsRug = step === 'preview' || step === 'request'
+  const rugUrl = useMemo(
+    () => parsed && showsRug
+      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designMarkup(parsed, fills, outline, { rug: true }))}`
+      : '',
+    [parsed, fills, outline, showsRug],
+  )
+
+  const [view, setView] = useState<'room' | 'flat'>('room')
+  const [busy, setBusy] = useState(false)
+  const fileBase = `grounded-studio-${(template?.name ?? 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+
+  async function downloadPng() {
+    if (!parsed) return
+    setBusy(true)
+    try {
+      downloadBlob(await markupToPng(designMarkup(parsed, fills, outline, { rug: true }), 1600), `${fileBase}.png`)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not download the design.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function downloadSvg() {
+    if (!parsed) return
+    downloadBlob(new Blob([designMarkup(parsed, fills, outline)], { type: 'image/svg+xml' }), `${fileBase}.svg`)
+  }
+
+  // ── Enquiry ────────────────────────────────────────────────
+  const [sizePreset, setSizePreset] = useState<string>(SIZE_PRESETS[1])
+  const [customW, setCustomW] = useState('')
+  const [customL, setCustomL] = useState('')
+  const [material, setMaterial] = useState<Material>('nz_wool')
+  const [formError, setFormError] = useState('')
+  const [sending, setSending] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!parsed || !template) return
+    setFormError('')
+    const data = new FormData(event.currentTarget)
+    let size = sizePreset
+    if (sizePreset === 'custom') {
+      const w = Number(customW)
+      const l = Number(customL)
+      if (!(w >= 30 && w <= 1000 && l >= 30 && l <= 1500)) {
+        setFormError('Please enter a custom size between 30 and 1,500 cm.')
+        return
+      }
+      size = `${w} × ${l} cm (custom)`
+    }
+    setSending(true)
+    try {
+      const preview = await markupToPng(designMarkup(parsed, fills, outline, { rug: true }), 1000)
+      const body = new FormData()
+      body.set('payload', JSON.stringify({
+        templateId: template.id,
+        fills,
+        outline,
+        size,
+        material,
+        notes: data.get('notes'),
+        name: data.get('name'),
+        email: data.get('email'),
+        phone: data.get('phone'),
+        website: data.get('website'),
+      }))
+      body.set('preview', preview, 'design.png')
+      const res = await fetch('/api/studio-enquiries', { method: 'POST', body })
+      const result = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) throw new Error(result.error ?? 'We could not send your design. Please try again.')
+      go('sent')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'We could not send your design. Please try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const stepIndex = STEPS.findIndex(s => s.id === step)
+
+  return (
+    <div ref={topRef} className="scroll-mt-6">
+      {/* Steps: beads behind the current one can be clicked to go back */}
+      {step !== 'sent' && (
+        <div className="mb-12 border-y border-forest/10 py-8">
+          <ThreadStepper
+            steps={STEPS}
+            current={stepIndex}
+            onChange={i => { if (i !== stepIndex) go(STEPS[i].id) }}
+            className="mx-auto max-w-4xl"
+          />
+        </div>
+      )}
+
+      {/* 01 — Choose */}
+      {step === 'choose' && (
+        <section aria-labelledby="studio-choose">
+          <h2 id="studio-choose" className="sr-only">Choose a pattern</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
+          </div>
+        </section>
+      )}
+
+      {/* 02 — Colour */}
+      {step === 'colour' && template && (
+        <section aria-labelledby="studio-colour" className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_22rem]">
+          <div className="min-w-0">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className={label}>Pattern</p>
+                <h2 id="studio-colour" className="font-display text-4xl uppercase tracking-tighter text-forest">{template.name}</h2>
+              </div>
+              <div className="flex items-center gap-2" role="group" aria-label="Zoom">
+                <button type="button" onClick={() => setZoom(z => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={`${ghostBtn} h-10 w-10 !p-0 text-base`} aria-label="Zoom out">−</button>
+                <span className="w-12 text-center font-sans text-xs font-bold text-forest/60">{Math.round(zoom * 100)}%</span>
+                <button type="button" onClick={() => setZoom(z => Math.min(4, z + 0.5))} disabled={zoom >= 4} className={`${ghostBtn} h-10 w-10 !p-0 text-base`} aria-label="Zoom in">+</button>
+              </div>
+            </div>
+
+            <div className="relative h-[58vh] min-h-[22rem] overflow-auto rounded-[2rem] border border-forest/10 bg-olive/40 p-4 sm:h-[70vh] sm:p-6">
+              {loadError ? (
+                <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+                  <p className="font-sans text-sm text-maroon">{loadError}</p>
+                  <button type="button" onClick={() => pickTemplate(template)} className={ghostBtn}>Try again</button>
+                </div>
+              ) : !parsed ? (
+                <div className="flex h-full items-center justify-center">
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-sage border-t-forest" aria-label="Loading pattern" />
+                </div>
+              ) : (
+                <svg
+                  viewBox={`0 0 ${parsed.width} ${parsed.height}`}
+                  onClick={onCanvasClick}
+                  role="img"
+                  aria-label={`${template.name} pattern. Tap an area to colour it.`}
+                  className="mx-auto block max-w-none drop-shadow-xl [&_path[data-id]]:cursor-pointer [&_path[data-id]]:transition-[fill,opacity] [&_path[data-id]]:duration-300 [&_path[data-id]:hover]:opacity-75"
+                  style={{ height: `${zoom * 100}%`, aspectRatio: `${parsed.width} / ${parsed.height}` }}
+                >
+                  <path d={parsed.outline} fill={outline} className="transition-[fill] duration-300" />
+                  <g fillRule="evenodd">
+                    {parsed.regions.map(r => <RegionPath key={r.id} id={r.id} d={r.d} fill={fills[r.id] ?? BLANK_FILL} />)}
+                  </g>
+                </svg>
+              )}
+            </div>
+            <p className="mt-3 font-sans text-xs text-forest/45">
+              {parsed ? `${coloured} of ${parsed.regions.length} areas coloured.` : 'Loading pattern…'}
+              {restored && ' Your last design on this pattern was restored.'}
+              {' '}Tap an area to fill it. Designs are saved in this browser.
+            </p>
+          </div>
+
+          {/* Tools */}
+          <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
+            <div className="rounded-[2rem] border border-forest/10 bg-wool-white p-5">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="h-11 w-11 shrink-0 rounded-full border border-forest/15 shadow-inner" style={{ background: active.hex }} />
+                <div className="min-w-0">
+                  <p className={label}>Selected colour</p>
+                  <p className="truncate font-display text-xl uppercase tracking-tighter text-forest">{active.name}</p>
+                  <p className="font-sans text-[11px] tabular-nums text-forest/45">
+                    C {active.c} · M {active.m} · Y {active.y} · K {active.k}{active.yarn_code ? ` · ${active.yarn_code}` : ''}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-2" role="radiogroup" aria-label="Palette">
+                {colors.map(c => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active.id === c.id}
+                    aria-label={c.name}
+                    title={c.name}
+                    onClick={() => setActive(c)}
+                    className={`aspect-square rounded-full border transition-transform hover:scale-110 ${
+                      active.id === c.id ? 'scale-110 border-transparent ring-2 ring-forest ring-offset-2 ring-offset-wool-white' : 'border-forest/15'
+                    }`}
+                    style={{ background: c.hex }}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => outline !== active.hex && commit({ fills, outline: active.hex })}
+                className="mt-4 flex w-full items-center justify-between rounded-2xl border border-forest/10 px-4 py-3 font-sans text-xs font-bold text-forest transition-colors hover:border-forest/30"
+              >
+                <span>Paint the lines {active.name}</span>
+                <span className="h-5 w-5 rounded-full border border-forest/15" style={{ background: outline }} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-[2rem] border border-forest/10 bg-wool-white p-5">
+              <p className={`${label} mb-3`}>Fill mode</p>
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-olive p-1" role="radiogroup" aria-label="Fill mode">
+                {MODES.map(m => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m.key}
+                    title={m.hint}
+                    onClick={() => setMode(m.key)}
+                    className={`rounded-full py-2 font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                      mode === m.key ? 'bg-forest text-cream' : 'text-forest/60 hover:text-forest'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 font-sans text-xs text-forest/45">{MODES.find(m => m.key === mode)?.hint}.</p>
+
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button type="button" onClick={undo} disabled={!past.length} className={ghostBtn}>↶ Undo</button>
+                <button type="button" onClick={redo} disabled={!future.length} className={ghostBtn}>Redo ↷</button>
+                <button type="button" onClick={surprise} disabled={!parsed} className={ghostBtn}>✦ Surprise</button>
+                <button type="button" onClick={reset} disabled={!coloured && outline === DEFAULT_OUTLINE} className={ghostBtn}>Reset</button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => go('preview')} disabled={!parsed || !coloured} className={primaryBtn}>
+                Preview your rug →
+              </button>
+              <button type="button" onClick={() => go('choose')} className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+                ← Choose another pattern
+              </button>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {/* 03 — Preview */}
+      {step === 'preview' && template && parsed && (
+        <section aria-labelledby="studio-preview" className="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
+          <div>
+            <div className="mb-4 flex items-center gap-1 rounded-full bg-olive p-1 sm:w-fit" role="radiogroup" aria-label="Preview style">
+              {(['room', 'flat'] as const).map(v => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === v}
+                  onClick={() => setView(v)}
+                  className={`flex-1 whitespace-nowrap rounded-full px-6 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.15em] transition-colors ${view === v ? 'bg-forest text-cream' : 'text-forest/60'}`}
+                >
+                  {v === 'room' ? 'In a room' : 'Flat lay'}
+                </button>
+              ))}
+            </div>
+            {view === 'room' ? (
+              <div className="relative flex h-[34rem] items-end justify-center overflow-hidden rounded-[2.5rem] bg-[linear-gradient(180deg,#efe9dc_0%,#efe9dc_38%,#d9c9ac_38%,#b89a72_100%)] pb-6 [perspective:1100px]">
+                <div className="absolute inset-x-0 top-[38%] h-px bg-deep-obsidian/10" />
+                {rugUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={rugUrl}
+                    alt={`Your ${template.name} rug in a room`}
+                    className="relative w-[62%] max-w-[22rem] origin-bottom [transform:rotateX(58deg)] drop-shadow-[0_40px_30px_rgba(26,23,20,0.45)]"
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="flex justify-center rounded-[2.5rem] bg-olive/40 p-8">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {rugUrl && <img src={rugUrl} alt={`Your ${template.name} rug`} className="max-h-[34rem] w-auto drop-shadow-2xl" />}
+              </div>
+            )}
+            <p className="mt-3 font-sans text-xs leading-relaxed text-forest/45">
+              Screens show colour differently from yarn. Our studio confirms every shade against physical yarn before weaving.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <div>
+              <p className={label}>Your design</p>
+              <h2 id="studio-preview" className="mt-1 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">{template.name}</h2>
+            </div>
+            <div className="rounded-[2rem] border border-forest/10 bg-wool-white p-5">
+              <p className={`${label} mb-3`}>Colours used · {usedColors.length}</p>
+              <ul className="space-y-2">
+                {usedColors.map(c => (
+                  <li key={c.hex} className="flex items-center gap-3 font-sans text-sm text-forest">
+                    <span className="h-6 w-6 shrink-0 rounded-full border border-forest/15" style={{ background: c.hex }} />
+                    <span className="flex-1 font-bold">{c.name}{c.hex === outline ? ' · lines' : ''}</span>
+                    <span className="text-[11px] tabular-nums text-forest/45">C{c.c} M{c.m} Y{c.y} K{c.k}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={downloadPng} disabled={busy} className={ghostBtn}>{busy ? 'Preparing…' : '↓ Image'}</button>
+              <button type="button" onClick={downloadSvg} className={ghostBtn}>↓ SVG</button>
+            </div>
+            <button type="button" onClick={() => go('request')} className={primaryBtn}>Request this rug →</button>
+            <button type="button" onClick={() => go('colour')} className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+              ← Keep colouring
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 04 — Request */}
+      {step === 'request' && template && parsed && (
+        <section aria-labelledby="studio-request" className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <p className={label}>Custom rug enquiry</p>
+            <h2 id="studio-request" className="mt-1 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">Make it real</h2>
+            <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-forest/60">
+              Send your design to our studio. We&rsquo;ll review it for weaving, confirm yarn colours and come back to you with a quotation. This is an enquiry, not a purchase.
+            </p>
+            <div className="mt-6 flex justify-center rounded-[2rem] bg-olive/40 p-6">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {rugUrl && <img src={rugUrl} alt="Your design" className="max-h-72 w-auto drop-shadow-xl" />}
+            </div>
+          </div>
+
+          <form onSubmit={submit} className="space-y-6 border border-forest/10 bg-wool-white p-6 shadow-[0_30px_80px_-50px_rgba(1,71,46,0.45)] sm:p-10" noValidate>
+            <fieldset>
+              <legend className={`${label} mb-3`}>Rug size *</legend>
+              <div className="flex flex-wrap gap-2">
+                {[...SIZE_PRESETS, 'custom'].map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={sizePreset === s}
+                    onClick={() => setSizePreset(s)}
+                    className={`rounded-full border px-4 py-2 font-sans text-xs font-bold transition-colors ${
+                      sizePreset === s ? 'border-forest bg-forest text-cream' : 'border-forest/15 text-forest hover:border-forest/40'
+                    }`}
+                  >
+                    {s === 'custom' ? 'Custom size' : s}
+                  </button>
+                ))}
+              </div>
+              {sizePreset === 'custom' && (
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="mb-1 block font-sans text-xs text-forest/50">Width (cm)</span>
+                    <input inputMode="numeric" value={customW} onChange={e => setCustomW(e.target.value.replace(/\D/g, ''))} className={field} placeholder="180" />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block font-sans text-xs text-forest/50">Length (cm)</span>
+                    <input inputMode="numeric" value={customL} onChange={e => setCustomL(e.target.value.replace(/\D/g, ''))} className={field} placeholder="270" />
+                  </label>
+                </div>
+              )}
+            </fieldset>
+
+            <fieldset>
+              <legend className={`${label} mb-3`}>Material *</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(Object.keys(MATERIALS) as Material[]).map(m => (
+                  <label
+                    key={m}
+                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 font-sans text-sm transition-colors ${
+                      material === m ? 'border-forest bg-forest/5 font-bold text-forest' : 'border-forest/15 text-forest/70 hover:border-forest/40'
+                    }`}
+                  >
+                    <input type="radio" name="material" value={m} checked={material === m} onChange={() => setMaterial(m)} className="accent-forest" />
+                    {MATERIALS[m]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="block">
+              <span className={`${label} mb-2 block`}>Anything else?</span>
+              <textarea name="notes" rows={4} maxLength={2000} className={field} placeholder="Room, pile height, colours to match, timeline…" />
+            </label>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block sm:col-span-2">
+                <span className={`${label} mb-2 block`}>Your name *</span>
+                <input name="name" required maxLength={120} autoComplete="name" className={field} />
+              </label>
+              <label className="block">
+                <span className={`${label} mb-2 block`}>Email *</span>
+                <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
+              </label>
+              <label className="block">
+                <span className={`${label} mb-2 block`}>Phone / WhatsApp *</span>
+                <input name="phone" type="tel" required maxLength={20} autoComplete="tel" className={field} />
+              </label>
+            </div>
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+
+            {formError && <p role="alert" className="rounded-2xl border border-maroon/20 bg-maroon/5 px-4 py-3 font-sans text-sm text-maroon">{formError}</p>}
+
+            <button type="submit" disabled={sending} className={`${primaryBtn} w-full`}>
+              {sending ? 'Sending your design…' : 'Send to the studio'}
+            </button>
+            <button type="button" onClick={() => go('preview')} className="w-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+              ← Back to preview
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* Sent */}
+      {step === 'sent' && (
+        <section className="mx-auto max-w-xl py-16 text-center" aria-live="polite">
+          <p className={label}>Design received</p>
+          <h2 className="mt-3 font-display text-6xl uppercase leading-[0.9] tracking-tighter text-maroon">It&rsquo;s on our loom table</h2>
+          <p className="mt-6 font-sans text-base leading-relaxed text-forest/60">
+            Thank you. Our studio will review your design, check it against our yarns and reach out with feasibility and a quotation.
+          </p>
+          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+            <button type="button" onClick={() => go('choose')} className={primaryBtn}>Design another</button>
+            <Link href="/" className={ghostBtn}>Back home</Link>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

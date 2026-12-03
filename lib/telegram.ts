@@ -84,3 +84,71 @@ export async function notifyConsultationOnTelegram(notification: ConsultationNot
 
   return true
 }
+
+interface StudioNotification {
+  name: string
+  phone: string
+  email: string
+  templateName: string
+  size: string
+  material: string
+  colors: string
+  notes: string | null
+  adminUrl: string
+  preview?: Buffer
+}
+
+/** Team alert for a new Grounded Studio enquiry (same bot and chat as consultations). */
+export async function notifyStudioEnquiryOnTelegram(notification: StudioNotification) {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const chatId = process.env.TELEGRAM_STUDIO_CHAT_ID || process.env.TELEGRAM_CONSULTATIONS_CHAT_ID
+
+  if (!token || !chatId) {
+    console.warn('Telegram studio notifications are not configured')
+    return false
+  }
+
+  const text = [
+    'New Grounded Studio design',
+    '',
+    `Pattern: ${notification.templateName}`,
+    `Size: ${notification.size}`,
+    `Material: ${notification.material}`,
+    `Colours: ${notification.colors}`,
+    '',
+    `Name: ${notification.name}`,
+    `Phone: ${notification.phone}`,
+    `Email: ${notification.email}`,
+    `Notes: ${notification.notes ? notification.notes.slice(0, 500) : 'None'}`,
+    '',
+    `Open admin: ${notification.adminUrl}`,
+  ].join('\n')
+
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text }),
+    signal: AbortSignal.timeout(TELEGRAM_API_TIMEOUT_MS),
+  })
+  const result = (await response.json()) as TelegramResponse
+  if (!response.ok || !result.ok) {
+    throw new Error(result.description ?? `Telegram API returned ${response.status}`)
+  }
+
+  if (notification.preview) {
+    const formData = new FormData()
+    formData.set('chat_id', chatId)
+    formData.set('caption', `Design by ${notification.name}`)
+    formData.set('photo', new Blob([Uint8Array.from(notification.preview)], { type: 'image/png' }), 'design.png')
+    const photo = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: 'POST',
+      body: formData,
+      signal: AbortSignal.timeout(TELEGRAM_API_TIMEOUT_MS),
+    })
+    const photoResult = (await photo.json()) as TelegramResponse
+    if (!photo.ok || !photoResult.ok) {
+      console.error('Telegram studio preview failed:', photoResult.description ?? `Telegram API returned ${photo.status}`)
+    }
+  }
+  return true
+}
