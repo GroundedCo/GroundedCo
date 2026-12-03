@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 
+import PhotoTracer from '@/components/studio/PhotoTracer'
 import RugAR from '@/components/studio/RugAR'
+import type { PhotoTraceResult } from '@/lib/studio/photo'
 import ThreadStepper from '@/components/ui/thread-stepper'
 import { parseSizeFt } from '@/lib/studio/rug-model'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
@@ -22,8 +24,12 @@ import {
   downloadBlob,
   loadTemplate,
   markupToPng,
+  serializeTemplate,
   type ParsedTemplate,
 } from '@/lib/studio/template'
+
+/** Template id for a design traced from the customer's own photo. */
+const PHOTO_ID = 'photo'
 
 type Step = 'choose' | 'colour' | 'preview' | 'request' | 'sent'
 type Mode = 'one' | 'mirror' | 'match'
@@ -191,6 +197,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     setFills(saved?.fills ?? {})
     setOutline(saved?.outline ?? DEFAULT_OUTLINE)
     setRestored(Boolean(saved && Object.keys(saved.fills).length))
+    setPhotoBlob(null)
     go('colour')
     try {
       setParsed(await loadTemplate(t.svg_url))
@@ -199,9 +206,29 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     }
   }
 
-  // Autosave the design in this browser
+  // ── From the customer's own rug photo ──────────────────────
+  const [photoMode, setPhotoMode] = useState(false)
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null)
+
+  function applyPhotoTrace(result: PhotoTraceResult, photo: Blob) {
+    setTemplate({ id: PHOTO_ID, name: 'Your rug', description: null, svg_url: '', region_count: result.template.regions.length })
+    setParsed(result.template)
+    setLoadError('')
+    setPast([])
+    setFuture([])
+    clearRipples()
+    setZoom(1)
+    setFills(result.fills)
+    setOutline(result.outline)
+    setRestored(false)
+    setPhotoBlob(photo)
+    setPhotoMode(false)
+    go('colour')
+  }
+
+  // Autosave the design in this browser (a traced photo isn't kept: it can't be reloaded)
   useEffect(() => {
-    if (!template || !parsed) return
+    if (!template || !parsed || template.id === PHOTO_ID) return
     try {
       localStorage.setItem(storageKey(template.id), JSON.stringify({ fills, outline }))
     } catch { /* storage unavailable: design simply isn't remembered */ }
@@ -407,6 +434,10 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
         website: data.get('website'),
       }))
       body.set('preview', preview, 'design.png')
+      if (template.id === PHOTO_ID) {
+        body.set('template', new Blob([serializeTemplate(parsed)], { type: 'image/svg+xml' }), 'design.svg')
+        if (photoBlob) body.set('photo', photoBlob, 'rug-photo.jpg')
+      }
       const res = await fetch('/api/studio-enquiries', { method: 'POST', body })
       const result = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) throw new Error(result.error ?? 'We could not send your design. Please try again.')
@@ -435,7 +466,16 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       )}
 
       {/* 01 — Choose */}
-      {step === 'choose' && (
+      {step === 'choose' && photoMode && (
+        <section aria-labelledby="studio-photo">
+          <StepIntro id="studio-photo" title="Begin with your own rug">
+            Photograph a rug you love and we&rsquo;ll trace its pattern into a line drawing you can colour in our yarns.
+          </StepIntro>
+          <PhotoTracer onTraced={applyPhotoTrace} onCancel={() => setPhotoMode(false)} />
+        </section>
+      )}
+
+      {step === 'choose' && !photoMode && (
         <section aria-labelledby="studio-choose">
           <StepIntro id="studio-choose" title="Begin with a foundation">
             Select a motif or border study shaped for stillness, rhythm, and spatial balance.
@@ -443,6 +483,19 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
           </div>
+          <button
+            type="button"
+            onClick={() => setPhotoMode(true)}
+            className="group mt-6 flex w-full flex-col items-start gap-4 rounded-[2rem] border border-dashed border-forest/30 bg-wool-white/60 p-6 text-left backdrop-blur-sm transition-colors hover:border-solid hover:border-forest hover:bg-wool-white sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          >
+            <span>
+              <span className="block font-display text-2xl uppercase tracking-tighter text-forest sm:text-3xl">Or start from a photo of your rug</span>
+              <span className="mt-1 block max-w-xl font-sans text-sm leading-relaxed text-forest/75">
+                Upload a rug you already love. We trace its pattern so you can recolour it in our yarns.
+              </span>
+            </span>
+            <span className={`${ghostBtn} shrink-0 group-hover:border-forest group-hover:bg-forest group-hover:text-cream`}>Upload a photo →</span>
+          </button>
         </section>
       )}
 
@@ -496,7 +549,10 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
             <p className="mt-3 font-sans text-xs text-forest/75">
               {parsed ? `${coloured} of ${parsed.regions.length} areas coloured.` : 'Loading pattern…'}
               {restored && ' Your last design on this pattern was restored.'}
-              {' '}Tap an area to fill it. Designs are saved in this browser.
+              {' '}Tap an area to fill it.
+              {template.id === PHOTO_ID
+                ? ' These are the shapes traced from your photo. A traced design isn’t saved, so send it before leaving.'
+                : ' Designs are saved in this browser.'}
             </p>
           </div>
 
@@ -588,8 +644,12 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               <button type="button" onClick={() => go('preview')} disabled={!parsed || !coloured} className={primaryBtn}>
                 Next: Preview study →
               </button>
-              <button type="button" onClick={() => go('choose')} className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/75 hover:text-forest">
-                ← Choose another foundation
+              <button
+                type="button"
+                onClick={() => { setPhotoMode(template.id === PHOTO_ID); go('choose') }}
+                className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/75 hover:text-forest"
+              >
+                {template.id === PHOTO_ID ? '← Trace another photo' : '← Choose another foundation'}
               </button>
             </div>
           </aside>

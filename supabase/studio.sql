@@ -117,9 +117,10 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- Design previews attached to enquiries (private: customer data)
+-- Design previews attached to enquiries (private: customer data). A design traced
+-- from a customer's photo also stores its pattern (SVG) and the photo (JPEG).
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('studio-previews', 'studio-previews', FALSE, 4194304, ARRAY['image/png'])
+VALUES ('studio-previews', 'studio-previews', FALSE, 4194304, ARRAY['image/png', 'image/jpeg', 'image/svg+xml'])
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
   file_size_limit = EXCLUDED.file_size_limit,

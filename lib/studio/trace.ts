@@ -19,6 +19,8 @@ export interface TraceOptions {
   minRegionFraction?: number
   /** Douglas–Peucker tolerance in pixels. Higher = smaller file, rougher edges. */
   simplify?: number
+  /** Rounds corners into curves (Chaikin passes, 0–3), like Potrace's smoothing. */
+  smooth?: number
 }
 
 export interface TraceResult {
@@ -153,10 +155,29 @@ function simplifyRing(ring: Point[], epsilon: number): Point[] {
   return [...a.slice(0, -1), ...b.slice(0, -1)]
 }
 
+/** Chaikin corner cutting on a closed ring: each pass turns corners into curves. */
+function smoothRing(ring: Point[], passes: number) {
+  let out = ring
+  for (let p = 0; p < passes && out.length >= 3; p++) {
+    const next: Point[] = []
+    for (let i = 0; i < out.length; i++) {
+      const [x0, y0] = out[i]
+      const [x1, y1] = out[(i + 1) % out.length]
+      next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75])
+    }
+    out = next
+  }
+  return out
+}
+
+let smoothPasses = 0
+
 function ringToPath(ring: Point[]) {
   if (ring.length < 3) return ''
-  let d = `M${ring[0][0]} ${ring[0][1]}`
-  for (let i = 1; i < ring.length; i++) d += `L${ring[i][0]} ${ring[i][1]}`
+  const pts = smoothPasses ? smoothRing(ring, smoothPasses) : ring
+  const f = (v: number) => (smoothPasses ? Math.round(v * 10) / 10 : v)
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`
+  for (let i = 1; i < pts.length; i++) d += `L${f(pts[i][0])} ${f(pts[i][1])}`
   return d + 'Z'
 }
 
@@ -272,6 +293,7 @@ export function traceLineArt(
   const closeGaps = Math.max(0, Math.round(options.closeGaps ?? 1))
   const minFraction = options.minRegionFraction ?? 0.00004
   const epsilon = options.simplify ?? 1.1
+  smoothPasses = Math.max(0, Math.min(3, Math.round(options.smooth ?? 0)))
 
   // 1. Ink mask, thickened to close hairline gaps
   let ink = new Uint8Array(width * height)

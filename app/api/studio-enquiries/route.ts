@@ -11,12 +11,19 @@ import {
   isHex,
   type StudioColor,
 } from '@/lib/studio/shared'
+import { serializeTemplate } from '@/lib/studio/template'
 import { createServerClient } from '@/lib/supabase/server'
 import { notifyStudioEnquiryOnTelegram } from '@/lib/telegram'
 
 export const runtime = 'nodejs'
 
 const MAX_PREVIEW_BYTES = 4 * 1024 * 1024
+// A design traced from the customer's photo also carries its pattern and the photo
+const PHOTO_TEMPLATE_ID = 'photo'
+const PHOTO_TEMPLATE_NAME = 'Traced from photo'
+const MAX_TEMPLATE_BYTES = 1.5 * 1024 * 1024
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024
+const MAX_BODY_BYTES = MAX_PREVIEW_BYTES + MAX_TEMPLATE_BYTES + MAX_PHOTO_BYTES + 400_000
 const MAX_FILLS = 5000
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -35,9 +42,30 @@ function isPng(bytes: Buffer) {
   return bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
 }
 
+function isJpeg(bytes: Buffer) {
+  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+}
+
+/**
+ * Rebuilds a traced pattern from its plain path data only, in the exact form the
+ * Studio writes it. Anything else in the upload (scripts, links, styles) is dropped.
+ */
+function cleanTracedSvg(svg: string) {
+  const box = svg.match(/viewBox="0 0 (\d{1,5}(?:\.\d+)?) (\d{1,5}(?:\.\d+)?)"/)
+  if (!box) return null
+  const outline = [...svg.matchAll(/<path data-part="outline" fill="#[0-9a-f]{6}" d="([MLZ0-9.\s-]*)"\/>/gi)].map(m => m[1]).join('')
+  const regions = [...svg.matchAll(/<path id="(r\d{1,5})" data-sym="([0-9a-z-]{0,24})" data-shape="([0-9a-z-]{0,24})" fill="#[0-9a-f]{6}" d="([MLZ0-9.\s-]+)"\/>/gi)]
+    .map(m => ({ id: m[1], sym: m[2], shape: m[3], d: m[4] }))
+  if (!outline || !regions.length || regions.length > MAX_FILLS) return null
+  return {
+    ids: new Set(regions.map(r => r.id)),
+    svg: serializeTemplate({ width: Number(box[1]), height: Number(box[2]), outline, regions }),
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    if (Number(request.headers.get('content-length') ?? 0) > MAX_PREVIEW_BYTES + 400_000) {
+    if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
       return Response.json({ error: 'Your design is too large to send.' }, { status: 413 })
     }
     const form = await request.formData()
@@ -93,10 +121,30 @@ export async function POST(request: Request) {
       if (!isPng(previewBytes)) return bad('Invalid design preview.')
     }
 
+    // A design traced from the customer's photo brings its own pattern (and the photo)
+    const fromPhoto = templateId === PHOTO_TEMPLATE_ID
+    let tracedSvg: string | null = null
+    let photoBytes: Buffer | null = null
+    if (fromPhoto) {
+      const file = form.get('template')
+      if (!(file instanceof File) || file.size === 0 || file.size > MAX_TEMPLATE_BYTES) return bad('Your traced design could not be read. Please trace it again.')
+      const cleaned = cleanTracedSvg(await file.text())
+      if (!cleaned || Object.keys(fills).some(id => !cleaned.ids.has(id))) return bad('Your traced design could not be read. Please trace it again.')
+      tracedSvg = cleaned.svg
+      const photo = form.get('photo')
+      if (photo instanceof File && photo.size > 0) {
+        if (photo.size > MAX_PHOTO_BYTES) return bad('Your rug photo is too large.')
+        photoBytes = Buffer.from(await photo.arrayBuffer())
+        if (!isJpeg(photoBytes)) return bad('Invalid rug photo.')
+      }
+    }
+
     const supabase = createServerClient()
 
     // Template must be one we offer; palette is used to label the colours
-    let template = FALLBACK_TEMPLATES.find(t => t.id === templateId) ?? null
+    let template = fromPhoto
+      ? { id: PHOTO_TEMPLATE_ID, name: PHOTO_TEMPLATE_NAME, svg_url: '', description: null, region_count: 0 }
+      : FALLBACK_TEMPLATES.find(t => t.id === templateId) ?? null
     let palette: StudioColor[] = FALLBACK_COLORS
     if (!template) {
       const { data, error } = await supabase
@@ -149,23 +197,33 @@ export async function POST(request: Request) {
       return Response.json({ error: GENERIC_ERROR }, { status: 500 })
     }
 
-    let previewPath: string | null = null
-    if (previewBytes) {
-      previewPath = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.png`
+    // Private files for this enquiry (a failed upload is logged, not fatal)
+    const base = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}`
+    const store = async (bytes: Buffer | string | null, path: string, contentType: string, what: string) => {
+      if (!bytes) return null
       const { error: uploadError } = await supabase.storage
         .from('studio-previews')
-        .upload(previewPath, previewBytes, { contentType: 'image/png', upsert: false })
+        .upload(path, typeof bytes === 'string' ? Buffer.from(bytes) : bytes, { contentType, upsert: false })
       if (uploadError) {
-        console.error('Studio preview upload failed:', uploadError)
-        previewPath = null
+        console.error(`Studio ${what} upload failed:`, uploadError)
+        return null
       }
+      return path
     }
+    const [previewPath, templatePath, photoPath] = await Promise.all([
+      store(previewBytes, `${base}.png`, 'image/png', 'preview'),
+      store(tracedSvg, `${base}-design.svg`, 'image/svg+xml', 'traced design'),
+      store(photoBytes, `${base}-photo.jpg`, 'image/jpeg', 'photo'),
+    ])
+    const uploaded = [previewPath, templatePath, photoPath].filter((p): p is string => Boolean(p))
 
     const { error: insertError } = await supabase.from('studio_submissions').insert({
-      template_id: template.id.startsWith('fallback-') ? null : template.id,
+      template_id: fromPhoto || template.id.startsWith('fallback-') ? null : template.id,
       template_name: template.name,
-      template_url: template.svg_url,
-      design: { fills, outline, colors },
+      template_url: fromPhoto ? '' : template.svg_url,
+      design: fromPhoto
+        ? { fills, outline, colors, source: 'photo', template_path: templatePath, photo_path: photoPath }
+        : { fills, outline, colors },
       preview_path: previewPath,
       size,
       material,
@@ -177,7 +235,7 @@ export async function POST(request: Request) {
       ip_hash: ipHash,
     })
     if (insertError) {
-      if (previewPath) await supabase.storage.from('studio-previews').remove([previewPath])
+      if (uploaded.length) await supabase.storage.from('studio-previews').remove(uploaded)
       console.error('Studio submission insert failed:', insertError)
       return Response.json({ error: GENERIC_ERROR }, { status: 500 })
     }

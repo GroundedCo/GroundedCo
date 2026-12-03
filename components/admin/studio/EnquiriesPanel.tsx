@@ -13,7 +13,15 @@ interface Submission {
   id: string
   template_name: string
   template_url: string
-  design: { fills: Record<string, string>; outline: string; colors: DesignColor[] }
+  design: {
+    fills: Record<string, string>
+    outline: string
+    colors: DesignColor[]
+    /** Set when the customer traced their own rug photo: both files live in studio-previews. */
+    source?: 'photo'
+    template_path?: string | null
+    photo_path?: string | null
+  }
   preview_path: string | null
   size: string
   material: string
@@ -50,7 +58,8 @@ function whatsappNumber(phone: string) {
 function customerMessage(s: Submission, quote: string) {
   const first = s.name.split(' ')[0]
   const status = s.status
-  const lines = [`Hello ${first},`, '', `Thank you for designing your ${s.template_name} rug in The Grounded Studio.`]
+  const rug = s.design.source === 'photo' ? 'rug' : `${s.template_name} rug`
+  const lines = [`Hello ${first},`, '', `Thank you for designing your ${rug} in The Grounded Studio.`]
   if (status === 'not_feasible') {
     lines.push('', 'We have reviewed your design carefully, and unfortunately we are unable to weave it as it stands. We would love to suggest a few changes that would make it possible.')
   } else if (quote) {
@@ -79,6 +88,17 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
     return () => { active = false }
   }, [submission.preview_path, supabase])
 
+  const photoPath = submission.design.photo_path
+  const [photoUrl, setPhotoUrl] = useState('')
+  useEffect(() => {
+    let active = true
+    if (!photoPath) return
+    supabase.storage.from('studio-previews').createSignedUrl(photoPath, 3600).then(({ data }) => {
+      if (active && data?.signedUrl) setPhotoUrl(data.signedUrl)
+    })
+    return () => { active = false }
+  }, [photoPath, supabase])
+
   useEffect(() => {
     const close = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     const previous = document.body.style.overflow
@@ -98,7 +118,14 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
 
   async function downloadDesign() {
     try {
-      const tpl = await loadTemplate(submission.template_url)
+      let url = submission.template_url
+      if (submission.design.source === 'photo') {
+        const path = submission.design.template_path
+        const signed = path ? (await supabase.storage.from('studio-previews').createSignedUrl(path, 600)).data?.signedUrl : null
+        if (!signed) throw new Error('The traced pattern for this design was not saved. Use the preview image instead.')
+        url = signed
+      }
+      const tpl = await loadTemplate(url)
       const svg = designMarkup(tpl, submission.design.fills, submission.design.outline)
       downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `studio-${submission.name.replace(/\W+/g, '-').toLowerCase()}-${submission.id.slice(0, 6)}.svg`)
     } catch (e) {
@@ -134,6 +161,23 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
             <button type="button" onClick={downloadDesign} className={buttonClass}>↓ Design SVG</button>
             {previewUrl && <a href={previewUrl} target="_blank" rel="noreferrer" className={buttonClass}>Open image ↗</a>}
           </div>
+
+          {submission.design.source === 'photo' && (
+            <div className="rounded-2xl border border-forest/10 bg-cream p-5">
+              <p className={labelClass}>Customer&rsquo;s rug photo</p>
+              <p className="mb-3 font-sans text-xs text-deep-obsidian/50">The design above was traced from this photo in the customer&rsquo;s browser.</p>
+              {photoPath ? (
+                photoUrl ? (
+                  <a href={photoUrl} target="_blank" rel="noreferrer" className="block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photoUrl} alt="The customer's rug photo" className="max-h-72 w-auto rounded-xl" />
+                  </a>
+                ) : <div className="h-40" />
+              ) : (
+                <p className="font-sans text-sm text-deep-obsidian/40">The photo wasn&rsquo;t saved with this enquiry.</p>
+              )}
+            </div>
+          )}
 
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-forest/10 bg-cream p-5 font-sans text-sm">
             <div><dt className={labelClass}>Size</dt><dd className="text-deep-obsidian">{submission.size}</dd></div>
