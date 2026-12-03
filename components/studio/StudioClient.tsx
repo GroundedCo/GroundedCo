@@ -51,6 +51,50 @@ const RegionPath = memo(function RegionPath({ id, d, fill }: { id: string; d: st
   return <path data-id={id} d={d} fill={fill} />
 })
 
+/** One paint stroke in flight: the new colour spreading from where the area was tapped. */
+interface Ripple {
+  key: number
+  x: number
+  y: number
+  r: number
+  duration: number
+  color: string
+  /** The painted areas and the colour each had before, shown underneath until the dye reaches it. */
+  regions: Array<{ id: string; d: string; prev: string }>
+}
+
+/** A disc of the new colour that grows from the tap point, clipped to the painted areas. */
+const DyeRipple = memo(function DyeRipple({ ripple, onDone }: { ripple: Ripple; onDone: (key: number) => void }) {
+  const ref = useRef<SVGCircleElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const anim = el.animate(
+      [{ transform: 'scale(0)', opacity: 0.85 }, { transform: 'scale(1)', opacity: 1 }],
+      { duration: ripple.duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+    )
+    anim.onfinish = () => onDone(ripple.key)
+    return () => anim.cancel()
+  }, [ripple, onDone])
+
+  const clipId = `studio-dye-${ripple.key}`
+  return (
+    <g clipPath={`url(#${clipId})`} pointerEvents="none">
+      <clipPath id={clipId}>
+        {ripple.regions.map(r => <path key={r.id} d={r.d} clipRule="evenodd" />)}
+      </clipPath>
+      <circle
+        ref={ref}
+        cx={ripple.x}
+        cy={ripple.y}
+        r={ripple.r}
+        fill={ripple.color}
+        style={{ transform: 'scale(0)', transformBox: 'view-box', transformOrigin: `${ripple.x}px ${ripple.y}px` }}
+      />
+    </g>
+  )
+})
+
 function readSaved(id: string): Snapshot | null {
   try {
     const raw = localStorage.getItem(storageKey(id))
@@ -97,7 +141,27 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   const [mode, setMode] = useState<Mode>('mirror')
   const [zoom, setZoom] = useState(1)
   const [restored, setRestored] = useState(false)
+  const [ripples, setRipples] = useState<Ripple[]>([])
+  const rippleKey = useRef(0)
   const topRef = useRef<HTMLDivElement>(null)
+
+  const endRipple = useCallback((key: number) => setRipples(rs => rs.filter(r => r.key !== key)), [])
+  const clearRipples = () => setRipples([])
+
+  // While dye is still spreading, an area keeps showing its previous colour underneath.
+  const shownFills = useMemo(() => {
+    if (!ripples.length) return fills
+    const shown = { ...fills }
+    const held = new Set<string>()
+    for (const rp of ripples) {
+      for (const r of rp.regions) {
+        if (held.has(r.id) || fills[r.id] !== rp.color) continue
+        held.add(r.id)
+        shown[r.id] = r.prev
+      }
+    }
+    return shown
+  }, [fills, ripples])
 
   const scrollTop = () => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const go = (next: Step) => { setStep(next); scrollTop() }
@@ -109,6 +173,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     setLoadError('')
     setPast([])
     setFuture([])
+    clearRipples()
     setZoom(1)
     const saved = readSaved(t.id)
     setFills(saved?.fills ?? {})
@@ -149,21 +214,50 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     setOutline(next.outline)
   }, [fills, outline])
 
-  function paint(id: string) {
+  function paint(id: string, svg: SVGSVGElement, clientX: number, clientY: number) {
     const region = groups.byId.get(id)
-    if (!region) return
-    const ids = mode === 'mirror' ? groups.sym.get(region.sym) ?? [id]
+    if (!region || !parsed) return
+    const ids = (mode === 'mirror' ? groups.sym.get(region.sym) ?? [id]
       : mode === 'match' ? groups.shape.get(region.shape) ?? [id]
-      : [id]
-    if (ids.every(i => fills[i] === active.hex)) return
+      : [id]).filter(i => fills[i] !== active.hex)
+    if (!ids.length) return
     const nextFills = { ...fills }
     for (const i of ids) nextFills[i] = active.hex
     commit({ fills: nextFills, outline })
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const ctm = svg.getScreenCTM()
+    if (reduceMotion || !ctm) return
+
+    // Tap point in pattern units, and the reach needed to cover every painted area.
+    const pt = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
+    let reach = 0
+    for (const i of ids) {
+      const el = svg.querySelector<SVGPathElement>(`path[data-id="${i}"]`)
+      if (!el) continue
+      const b = el.getBBox()
+      const dx = Math.max(Math.abs(pt.x - b.x), Math.abs(pt.x - (b.x + b.width)))
+      const dy = Math.max(Math.abs(pt.y - b.y), Math.abs(pt.y - (b.y + b.height)))
+      reach = Math.max(reach, Math.hypot(dx, dy))
+    }
+    if (!reach) return
+    const span = Math.max(parsed.width, parsed.height)
+    rippleKey.current += 1
+    const ripple: Ripple = {
+      key: rippleKey.current,
+      x: pt.x,
+      y: pt.y,
+      r: reach,
+      duration: Math.round(380 + 620 * Math.min(1, reach / span)),
+      color: active.hex,
+      regions: ids.map(i => ({ id: i, d: groups.byId.get(i)?.d ?? '', prev: shownFills[i] ?? BLANK_FILL })),
+    }
+    setRipples(rs => [...rs.slice(-5), ripple])
   }
 
   function onCanvasClick(event: MouseEvent<SVGSVGElement>) {
     const id = (event.target as Element).getAttribute?.('data-id')
-    if (id) paint(id)
+    if (id) paint(id, event.currentTarget, event.clientX, event.clientY)
   }
 
   function undo() {
@@ -171,6 +265,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     if (!prev) return
     setPast(p => p.slice(0, -1))
     setFuture(f => [{ fills, outline }, ...f])
+    clearRipples()
     setFills(prev.fills)
     setOutline(prev.outline)
   }
@@ -180,12 +275,14 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     if (!next) return
     setFuture(f => f.slice(1))
     setPast(p => [...p, { fills, outline }])
+    clearRipples()
     setFills(next.fills)
     setOutline(next.outline)
   }
 
   function reset() {
     if (!Object.keys(fills).length && outline === DEFAULT_OUTLINE) return
+    clearRipples()
     commit({ fills: {}, outline: DEFAULT_OUTLINE })
     setRestored(false)
   }
@@ -198,6 +295,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     const salt = Math.floor(Math.random() * 1000)
     const nextFills: Record<string, string> = {}
     for (const r of parsed.regions) nextFills[r.id] = picks[(Number(r.shape) * 31 + salt) % picks.length].hex
+    clearRipples()
     commit({ fills: nextFills, outline: lines.hex })
   }
 
@@ -358,13 +456,14 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   onClick={onCanvasClick}
                   role="img"
                   aria-label={`${template.name} pattern. Tap an area to colour it.`}
-                  className="mx-auto block max-w-none drop-shadow-xl [&_path[data-id]]:cursor-pointer [&_path[data-id]]:transition-[fill,opacity] [&_path[data-id]]:duration-300 [&_path[data-id]:hover]:opacity-75"
+                  className="mx-auto block max-w-none drop-shadow-xl [&_path[data-id]]:cursor-pointer [&_path[data-id]]:transition-opacity [&_path[data-id]]:duration-300 [&_path[data-id]:hover]:opacity-75"
                   style={{ height: `${zoom * 100}%`, aspectRatio: `${parsed.width} / ${parsed.height}` }}
                 >
                   <path d={parsed.outline} fill={outline} className="transition-[fill] duration-300" />
                   <g fillRule="evenodd">
-                    {parsed.regions.map(r => <RegionPath key={r.id} id={r.id} d={r.d} fill={fills[r.id] ?? BLANK_FILL} />)}
+                    {parsed.regions.map(r => <RegionPath key={r.id} id={r.id} d={r.d} fill={shownFills[r.id] ?? BLANK_FILL} />)}
                   </g>
+                  {ripples.map(rp => <DyeRipple key={rp.key} ripple={rp} onDone={endRipple} />)}
                 </svg>
               )}
             </div>
@@ -405,10 +504,25 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   />
                 ))}
               </div>
+              <Link
+                href="/consult?from=studio-colours"
+                className="group mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-forest/25 px-4 py-3 font-sans text-xs font-bold text-forest transition-colors hover:border-solid hover:border-forest hover:bg-forest hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              >
+                <span>
+                  More colours
+                  <span className="mt-0.5 block font-normal text-forest/50 transition-colors group-hover:text-cream/70">Ask us for a yarn that isn&rsquo;t shown</span>
+                </span>
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-forest/20 text-base leading-none transition-colors group-hover:border-cream/40"
+                  aria-hidden="true"
+                >
+                  +
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => outline !== active.hex && commit({ fills, outline: active.hex })}
-                className="mt-4 flex w-full items-center justify-between rounded-2xl border border-forest/10 px-4 py-3 font-sans text-xs font-bold text-forest transition-colors hover:border-forest/30"
+                className="mt-2 flex w-full items-center justify-between rounded-2xl border border-forest/10 px-4 py-3 font-sans text-xs font-bold text-forest transition-colors hover:border-forest/30"
               >
                 <span>Paint the lines {active.name}</span>
                 <span className="h-5 w-5 rounded-full border border-forest/15" style={{ background: outline }} aria-hidden="true" />

@@ -14,7 +14,7 @@ type SubmissionState =
 const inputClassName =
   'w-full border-b border-forest/20 bg-transparent px-0 py-3 font-sans text-base text-forest outline-none transition-colors placeholder:text-forest/30 focus:border-forest'
 
-export default function ConsultationForm() {
+export default function ConsultationForm({ defaultNotes = '' }: { defaultNotes?: string }) {
   const formRef = useRef<HTMLFormElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const submissionInFlightRef = useRef(false)
@@ -177,6 +177,7 @@ export default function ConsultationForm() {
           name="notes"
           rows={4}
           maxLength={2000}
+          defaultValue={defaultNotes}
           placeholder="Tell us about your space, preferred colours, dimensions, or anything else that may help."
           className={`${inputClassName} resize-y leading-relaxed`}
         />

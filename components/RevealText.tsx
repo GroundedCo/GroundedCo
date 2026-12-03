@@ -24,23 +24,24 @@ export function RevealText({
   overlayDelay = 0.05,
   overlayDuration = 0.4,
   springDuration = 600,
+  // Photo-only crops of the wool process (no baked-in text), sized for the letters.
   letterImages = [
     // G
-    '/images/wool_process/1_shearing.png',
+    '/images/wool_process/letters/1_shearing.webp',
     // R
-    '/images/wool_process/2_cleaning.png',
+    '/images/wool_process/letters/2_cleaning.webp',
     // O
-    '/images/wool_process/3_carding.png',
+    '/images/wool_process/letters/3_carding.webp',
     // U
-    '/images/wool_process/4_rovings.png',
+    '/images/wool_process/letters/4_rovings.webp',
     // N
-    '/images/wool_process/5_spinning.png',
+    '/images/wool_process/letters/5_spinning.webp',
     // D
-    '/images/wool_process/6_yarn.png',
+    '/images/wool_process/letters/6_yarn.webp',
     // E
-    '/images/wool_process/4_rovings.png',
+    '/images/wool_process/letters/4_rovings.webp',
     // D
-    '/images/wool_process/6_yarn.png',
+    '/images/wool_process/letters/6_yarn.webp',
   ],
 }: RevealTextProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
