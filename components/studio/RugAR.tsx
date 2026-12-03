@@ -92,12 +92,10 @@ export default function RugAR({
     if (textureRef.current?.markup !== markup) {
       textureRef.current = { markup, png: markupToPng(markup, 1536).then(b => b.arrayBuffer()) }
     }
-    const fringe = Math.round(parsed.height * 0.035) // matches designMarkup's fringe
-    const bodyFraction = parsed.height / (parsed.height + fringe * 2)
     textureRef.current.png
       .then(png => {
         if (!alive) return
-        url = URL.createObjectURL(buildRugGlb(png, size, bodyFraction))
+        url = URL.createObjectURL(buildRugGlb(png, size))
         viewer.src = url
       })
       .catch(() => alive && setStatus('error'))

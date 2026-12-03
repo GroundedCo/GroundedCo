@@ -21,12 +21,11 @@ export function parseSizeFt(size: string): RugSize | null {
 }
 
 /**
- * @param texture PNG of the rug, fringe included at top and bottom.
- * @param bodyFraction share of the texture's height that is the rug body (the rest is fringe).
+ * @param texture PNG of the rug design, edge to edge.
  */
-export function buildRugGlb(texture: ArrayBuffer, size: RugSize, bodyFraction: number): Blob {
+export function buildRugGlb(texture: ArrayBuffer, size: RugSize): Blob {
   const w = (size.widthFt * FT) / 2
-  const l = (size.lengthFt * FT) / bodyFraction / 2 // half length, fringe included
+  const l = (size.lengthFt * FT) / 2
   const y = 0.004 // a few millimetres of pile, so it never fights the floor
 
   // Quad on the floor, normal facing up. UV (0,0) is the texture's top-left.
@@ -56,7 +55,7 @@ export function buildRugGlb(texture: ArrayBuffer, size: RugSize, bodyFraction: n
     materials: [{
       name: 'Wool',
       pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 1 },
-      alphaMode: 'MASK', // fringe strands have gaps between them
+      alphaMode: 'MASK', // shaped designs leave transparent corners
       alphaCutoff: 0.5,
     }],
     textures: [{ source: 0, sampler: 0 }],

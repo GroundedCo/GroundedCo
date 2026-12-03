@@ -80,8 +80,8 @@ const WOOL_FILTER = `<filter id="wool" x="0" y="0" width="100%" height="100%" co
 </filter>`
 
 /**
- * Full SVG markup of a coloured design. With `rug`, adds a wool texture and
- * fringes at both ends so it reads as a finished rug.
+ * Full SVG markup of a coloured design. With `rug`, adds a wool texture so it
+ * reads as a finished tufted rug (no fringe: tufted rugs have bound edges).
  */
 export function designMarkup(
   tpl: ParsedTemplate,
@@ -89,23 +89,13 @@ export function designMarkup(
   outline: string,
   opts: { rug?: boolean } = {},
 ) {
-  const fringe = opts.rug ? Math.round(tpl.height * 0.035) : 0
   const w = tpl.width
-  const h = tpl.height + fringe * 2
+  const h = tpl.height
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
   ]
-  if (opts.rug) {
-    out.push(`<defs>${WOOL_FILTER}</defs>`)
-    const strands: string[] = []
-    const step = Math.max(6, Math.round(w / 90))
-    for (let x = Math.round(w * 0.03); x < w * 0.97; x += step) {
-      const wiggle = ((x * 7919) % 9) - 4
-      strands.push(`M${x} ${fringe + 2}L${x + wiggle} 2`, `M${x} ${h - fringe - 2}L${x - wiggle} ${h - 2}`)
-    }
-    out.push(`<path d="${strands.join('')}" stroke="#e8e0cc" stroke-width="${Math.max(2, step * 0.45)}" stroke-linecap="round" fill="none"/>`)
-  }
-  out.push(`<g transform="translate(0 ${fringe})"${opts.rug ? ' filter="url(#wool)"' : ''}>`)
+  if (opts.rug) out.push(`<defs>${WOOL_FILTER}</defs>`)
+  out.push(`<g${opts.rug ? ' filter="url(#wool)"' : ''}>`)
   out.push(`<path d="${tpl.outline}" fill="${esc(outline)}"/>`)
   out.push('<g fill-rule="evenodd">')
   for (const r of tpl.regions) out.push(`<path d="${r.d}" fill="${esc(fills[r.id] ?? BLANK_FILL)}"/>`)
