@@ -83,18 +83,33 @@ function StockModal({
     // adjustment keeps current direction
   }
 
-  const fetchEntries = useCallback(async () => {
+  // Stock shown in this drawer; updated locally after a save.
+  const [stock, setStock] = useState(product.stock_count)
+
+  const loadEntries = useCallback(async () => {
     const { data } = await supabase
       .from('stock_entries')
       .select('*')
       .eq('product_id', product.id)
       .order('created_at', { ascending: false })
       .limit(50)
-    setEntries((data as StockEntry[]) ?? [])
-    setLoadingEntries(false)
+    return (data as StockEntry[]) ?? []
   }, [supabase, product.id])
 
-  useEffect(() => { fetchEntries() }, [fetchEntries])
+  const fetchEntries = useCallback(async () => {
+    setEntries(await loadEntries())
+    setLoadingEntries(false)
+  }, [loadEntries])
+
+  useEffect(() => {
+    let active = true
+    loadEntries().then(data => {
+      if (!active) return
+      setEntries(data)
+      setLoadingEntries(false)
+    })
+    return () => { active = false }
+  }, [loadEntries])
 
   // close on Escape
   useEffect(() => {
@@ -108,7 +123,7 @@ function StockModal({
     setSaving(true)
 
     const signedDelta = direction === 'remove' ? -Math.abs(delta) : Math.abs(delta)
-    const newTotal = Math.max(0, product.stock_count + signedDelta)
+    const newTotal = Math.max(0, stock + signedDelta)
 
     // Get current admin email
     const { data: { user } } = await supabase.auth.getUser()
@@ -136,8 +151,8 @@ function StockModal({
       .update({ stock_count: newTotal })
       .eq('id', product.id)
 
-    // Update local product so the modal header reflects immediately
-    product.stock_count = newTotal
+    // Show the new total in the drawer straight away
+    setStock(newTotal)
 
     setNotes('')
     setDelta(1)
@@ -181,8 +196,8 @@ function StockModal({
         <div className="flex items-center gap-6 px-6 py-4 bg-forest/5 border-b border-forest/10">
           <div>
             <p className="font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase mb-0.5">Current Stock</p>
-            <p className={`font-display text-3xl uppercase tracking-tighter ${product.stock_count === 0 ? 'text-red-600' : product.stock_count <= product.low_stock_threshold ? 'text-amber-600' : 'text-forest'}`}>
-              {product.stock_count}
+            <p className={`font-display text-3xl uppercase tracking-tighter ${stock === 0 ? 'text-red-600' : stock <= product.low_stock_threshold ? 'text-amber-600' : 'text-forest'}`}>
+              {stock}
             </p>
           </div>
           <div className="h-10 w-px bg-forest/10" />
@@ -279,11 +294,11 @@ function StockModal({
                     direction === 'remove' ? 'text-red-600' : 'text-forest'
                   }`}>
                     {direction === 'remove'
-                      ? Math.max(0, product.stock_count - delta)
-                      : product.stock_count + delta}
+                      ? Math.max(0, stock - delta)
+                      : stock + delta}
                   </span>
                   <span className="font-sans text-forest/30 text-xs ml-1">units</span>
-                  {direction === 'remove' && product.stock_count - delta < 0 && (
+                  {direction === 'remove' && stock - delta < 0 && (
                     <span className="ml-auto font-sans text-red-400 text-xs">floors at 0</span>
                   )}
                 </div>
@@ -379,18 +394,28 @@ export default function AdminProductsPage() {
   const [stockProduct, setStockProduct] = useState<ProductRow | null>(null)
   const supabase = createClient()
 
-  const fetchProducts = useCallback(async () => {
+  const loadProducts = useCallback(async () => {
     const { data } = await supabase
       .from('featured_products')
       .select('*')
       .order('sort_order', { ascending: true })
-    setProducts(data ?? [])
-    setLoading(false)
+    return (data as ProductRow[]) ?? []
   }, [supabase])
 
+  const fetchProducts = useCallback(async () => {
+    setProducts(await loadProducts())
+    setLoading(false)
+  }, [loadProducts])
+
   useEffect(() => {
-    fetchProducts()
-  }, [fetchProducts])
+    let active = true
+    loadProducts().then(data => {
+      if (!active) return
+      setProducts(data)
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [loadProducts])
 
   const toggleVisibility = async (p: ProductRow) => {
     await supabase.from('featured_products').update({ is_visible: !p.is_visible }).eq('id', p.id)

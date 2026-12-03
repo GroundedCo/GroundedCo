@@ -104,10 +104,7 @@ function AddressStep({
 }) {
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerAddress, string>>>({})
   const [showDetails, setShowDetails] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const backdropDownTarget = useRef<EventTarget | null>(null)
-
-  useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
     if (!showDetails) return
@@ -180,7 +177,8 @@ function AddressStep({
         Buy Now →
       </button>
 
-      {showDetails && mounted && createPortal(
+      {/* showDetails only turns on from a tap, so document is always available here */}
+      {showDetails && createPortal(
       <div
         className="fixed inset-0 z-[60] flex items-center justify-center bg-forest/40 backdrop-blur-sm p-4"
         onPointerDown={(e) => { backdropDownTarget.current = e.target }}

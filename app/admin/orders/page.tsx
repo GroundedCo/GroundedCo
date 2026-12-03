@@ -43,6 +43,14 @@ type Order = {
   created_at: string
 }
 
+async function loadOrders(): Promise<Order[]> {
+  const { data } = await createClient()
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+  return data ?? []
+}
+
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,16 +61,20 @@ export default function AdminOrdersPage() {
 
   const fetchOrders = useCallback(async () => {
     setLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
-    setOrders(data ?? [])
+    setOrders(await loadOrders())
     setLoading(false)
   }, [])
 
-  useEffect(() => { fetchOrders() }, [fetchOrders])
+  // First load: state is set only once the data arrives.
+  useEffect(() => {
+    let active = true
+    loadOrders().then(data => {
+      if (!active) return
+      setOrders(data)
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [])
 
   const filtered = orders.filter(o => {
     const matchStatus = statusFilter === 'all' || o.status === statusFilter

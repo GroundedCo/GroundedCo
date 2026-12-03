@@ -47,13 +47,15 @@ export default function OneOfOneInquiryModal({ piece, onClose }: OneOfOneInquiry
   const inFlightRef = useRef(false)
   const firstFieldRef = useRef<HTMLInputElement>(null)
 
-  // Reset when a new piece is opened
-  useEffect(() => {
+  // Reset when a new piece is opened (adjusted during render, not in an effect)
+  const [shownPiece, setShownPiece] = useState(piece)
+  if (piece !== shownPiece) {
+    setShownPiece(piece)
     if (piece) {
       setStatus('idle')
       setError('')
     }
-  }, [piece])
+  }
 
   useEffect(() => {
     if (!piece) return

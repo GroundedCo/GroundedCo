@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 
 interface ARViewerProps {
@@ -16,7 +16,10 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment')
 
   // Rug transform state
-  const [position, setPosition] = useState({ x: 0, y: 0 })
+  // Starts centred; this component is only ever loaded in the browser (lazy, client-side)
+  const [position, setPosition] = useState(() =>
+    typeof window === 'undefined' ? { x: 0, y: 0 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.55 },
+  )
   const [scale, setScale] = useState(0.5)
   const [rotation, setRotation] = useState(0)
 
@@ -34,69 +37,62 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
     rotRef.current = rotation
   }, [position, scale, rotation])
 
-  const startCamera = useCallback(async (facing: 'environment' | 'user') => {
-    try {
-      setCameraError(null)
-      setCameraReady(false)
+  // Start (or restart) the camera. State is only set from async callbacks.
+  useEffect(() => {
+    // No camera API: the message is derived at render time (see noCameraApi)
+    if (!navigator.mediaDevices?.getUserMedia) return
+    let active = true
 
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera not available. Make sure you are using HTTPS or localhost.')
-        return
-      }
+    // Stop existing stream
+    if (videoRef.current?.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop())
+      videoRef.current.srcObject = null
+    }
 
-      // Stop existing stream
-      if (videoRef.current?.srcObject) {
-        (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop())
-        videoRef.current.srcObject = null
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
+    navigator.mediaDevices
+      .getUserMedia({
         video: {
-          facingMode: { ideal: facing },
+          facingMode: { ideal: facingMode },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
         audio: false,
       })
-
-      const video = videoRef.current
-      if (!video) return
-
-      video.srcObject = stream
-      video.onloadedmetadata = async () => {
-        try {
-          await video.play()
-          setCameraReady(true)
-        } catch {
-          setCameraError('Could not start video playback. Please try again.')
+      .then((stream) => {
+        const video = videoRef.current
+        if (!active || !video) {
+          stream.getTracks().forEach(t => t.stop())
+          return
         }
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : ''
-      if (msg.includes('NotAllowed') || msg.includes('Permission')) {
-        setCameraError('Camera permission denied. Please allow camera access in your browser settings and try again.')
-      } else {
-        setCameraError('Could not access camera. Please check permissions and try again.')
-      }
-    }
-  }, [])
-
-  // Center rug + start camera on mount
-  useLayoutEffect(() => {
-    setPosition({ x: window.innerWidth / 2, y: window.innerHeight * 0.55 })
-  }, [])
-
-  useEffect(() => {
-    startCamera(facingMode)
+        video.srcObject = stream
+        video.onloadedmetadata = async () => {
+          try {
+            await video.play()
+            if (active) setCameraReady(true)
+          } catch {
+            if (active) setCameraError('Could not start video playback. Please try again.')
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        const msg = err instanceof Error ? `${err.name} ${err.message}` : ''
+        if (msg.includes('NotAllowed') || msg.includes('Permission')) {
+          setCameraError('Camera permission denied. Please allow camera access in your browser settings and try again.')
+        } else {
+          setCameraError('Could not access camera. Please check permissions and try again.')
+        }
+      })
 
     return () => {
+      active = false
       // eslint-disable-next-line react-hooks/exhaustive-deps
       const video = videoRef.current
       if (video?.srcObject) {
         (video.srcObject as MediaStream).getTracks().forEach(t => t.stop())
       }
     }
-  }, [facingMode, startCamera])
+  }, [facingMode])
 
   // Lock body scroll
   useEffect(() => {
@@ -106,8 +102,13 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
   }, [])
 
   const flipCamera = () => {
+    setCameraError(null)
+    setCameraReady(false)
     setFacingMode(prev => prev === 'environment' ? 'user' : 'environment')
   }
+
+  const noCameraApi = typeof navigator !== 'undefined' && !navigator.mediaDevices?.getUserMedia
+  const shownError = cameraError ?? (noCameraApi ? 'Camera not available. Make sure you are using HTTPS or localhost.' : null)
 
   // ─── Touch handlers ───
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
@@ -187,7 +188,7 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
       />
 
       {/* Loading */}
-      {!cameraReady && !cameraError && (
+      {!cameraReady && !shownError && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.92)', zIndex: 10 }}>
           <div style={{ textAlign: 'center', padding: '0 2rem' }}>
             <div className="w-12 h-12 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto mb-4" />
@@ -198,7 +199,7 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
       )}
 
       {/* Error */}
-      {cameraError && (
+      {shownError && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000', zIndex: 10, padding: '0 2rem' }}>
           <div style={{ textAlign: 'center', maxWidth: '300px' }}>
             <svg style={{ width: 56, height: 56, color: 'rgba(255,255,255,0.4)', margin: '0 auto 20px' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -206,7 +207,7 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3l18 18" />
             </svg>
-            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px', marginBottom: '24px', lineHeight: 1.6 }}>{cameraError}</p>
+            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px', marginBottom: '24px', lineHeight: 1.6 }}>{shownError}</p>
             <button
               onClick={onClose}
               style={{ color: '#fff', fontSize: '12px', letterSpacing: '0.15em', textTransform: 'uppercase', border: '1px solid rgba(255,255,255,0.2)', padding: '12px 24px', borderRadius: '9999px', background: 'transparent', cursor: 'pointer' }}
