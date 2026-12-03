@@ -43,7 +43,7 @@ const MODES: Array<{ key: Mode; label: string; hint: string }> = [
 ]
 
 const storageKey = (id: string) => `grounded-studio:${id}`
-const label = 'font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/50'
+const label = 'font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/75'
 const pill = 'inline-flex items-center justify-center gap-2 rounded-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] transition-colors disabled:cursor-not-allowed disabled:opacity-35'
 const primaryBtn = `${pill} bg-forest px-7 py-4 text-cream hover:bg-sage hover:text-forest`
 const ghostBtn = `${pill} border border-forest/20 px-5 py-3 text-forest hover:border-forest hover:bg-forest hover:text-cream`
@@ -113,7 +113,7 @@ function StepIntro({ id, title, children }: { id: string; title: string; childre
   return (
     <div className="mb-8 max-w-3xl">
       <h2 id={id} className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">{title}</h2>
-      <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-forest/60 sm:text-base">{children}</p>
+      <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-forest/75 sm:text-base">{children}</p>
     </div>
   )
 }
@@ -131,7 +131,7 @@ function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick:
       </div>
       <div className="flex flex-1 flex-col gap-1 p-5">
         <span className="font-display text-2xl uppercase tracking-tighter text-forest">{template.name}</span>
-        {template.description && <span className="font-sans text-sm leading-relaxed text-forest/55">{template.description}</span>}
+        {template.description && <span className="font-sans text-sm leading-relaxed text-forest/75">{template.description}</span>}
         <span className="mt-auto pt-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-muted-earth">
           {template.region_count > 300 ? 'Intricate' : template.region_count > 100 ? 'Detailed' : 'Bold & simple'} · Select foundation →
         </span>
@@ -461,7 +461,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               </div>
               <div className="flex items-center gap-2" role="group" aria-label="Zoom">
                 <button type="button" onClick={() => setZoom(z => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={`${ghostBtn} h-10 w-10 !p-0 text-base`} aria-label="Zoom out">−</button>
-                <span className="w-12 text-center font-sans text-xs font-bold text-forest/60">{Math.round(zoom * 100)}%</span>
+                <span className="w-12 text-center font-sans text-xs font-bold text-forest/75">{Math.round(zoom * 100)}%</span>
                 <button type="button" onClick={() => setZoom(z => Math.min(4, z + 0.5))} disabled={zoom >= 4} className={`${ghostBtn} h-10 w-10 !p-0 text-base`} aria-label="Zoom in">+</button>
               </div>
             </div>
@@ -493,7 +493,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                 </svg>
               )}
             </div>
-            <p className="mt-3 font-sans text-xs text-forest/45">
+            <p className="mt-3 font-sans text-xs text-forest/75">
               {parsed ? `${coloured} of ${parsed.regions.length} areas coloured.` : 'Loading pattern…'}
               {restored && ' Your last design on this pattern was restored.'}
               {' '}Tap an area to fill it. Designs are saved in this browser.
@@ -508,7 +508,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                 <div className="min-w-0">
                   <p className={label}>Selected colour</p>
                   <p className="truncate font-display text-xl uppercase tracking-tighter text-forest">{active.name}</p>
-                  <p className="font-sans text-[11px] tabular-nums text-forest/45">
+                  <p className="font-sans text-[11px] tabular-nums text-forest/75">
                     C {active.c} · M {active.m} · Y {active.y} · K {active.k}{active.yarn_code ? ` · ${active.yarn_code}` : ''}
                   </p>
                 </div>
@@ -574,7 +574,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   </button>
                 ))}
               </div>
-              <p className="mt-2 font-sans text-xs text-forest/45">{MODES.find(m => m.key === mode)?.hint}.</p>
+              <p className="mt-2 font-sans text-xs text-forest/75">{MODES.find(m => m.key === mode)?.hint}.</p>
 
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button type="button" onClick={undo} disabled={!past.length} className={ghostBtn}>↶ Undo</button>
@@ -588,7 +588,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               <button type="button" onClick={() => go('preview')} disabled={!parsed || !coloured} className={primaryBtn}>
                 Next: Preview study →
               </button>
-              <button type="button" onClick={() => go('choose')} className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+              <button type="button" onClick={() => go('choose')} className="py-2 font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/75 hover:text-forest">
                 ← Choose another foundation
               </button>
             </div>
@@ -656,17 +656,22 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   <img
                     src={rugUrl}
                     alt={`Your ${template.name} rug in a room`}
-                    className="relative w-[62%] max-w-[22rem] origin-bottom [transform:rotateX(58deg)] drop-shadow-[0_40px_30px_rgba(26,23,20,0.45)]"
+                    className="relative w-[62%] max-w-[22rem] origin-bottom [filter:drop-shadow(0_3px_2px_rgba(26,23,20,0.4))_drop-shadow(0_34px_30px_rgba(26,23,20,0.32))] [transform:rotateX(58deg)]"
                   />
                 )}
+                {/* Window light from the upper left, falling across wall, floor and rug */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_18%_8%,rgba(255,247,232,0.55),transparent_70%),linear-gradient(180deg,transparent_55%,rgba(60,40,20,0.18)_100%)] mix-blend-soft-light"
+                />
               </div>
             ) : (
               <div className="flex justify-center rounded-[2.5rem] bg-olive/40 p-8">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {rugUrl && <img src={rugUrl} alt={`Your ${template.name} rug`} className="max-h-[34rem] w-auto drop-shadow-2xl" />}
+                {rugUrl && <img src={rugUrl} alt={`Your ${template.name} rug`} className="max-h-[34rem] w-auto [filter:drop-shadow(0_2px_2px_rgba(26,23,20,0.35))_drop-shadow(0_18px_26px_rgba(26,23,20,0.28))]" />}
               </div>
             )}
-            <p className="mt-3 font-sans text-xs leading-relaxed text-forest/45">
+            <p className="mt-3 font-sans text-xs leading-relaxed text-forest/75">
               Screen colours vary by display; physical yarn swatches can be shared once your study is sent.
             </p>
           </div>
@@ -683,7 +688,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   <li key={c.hex} className="flex items-center gap-3 font-sans text-sm text-forest">
                     <span className="h-6 w-6 shrink-0 rounded-full border border-forest/15" style={{ background: c.hex }} />
                     <span className="flex-1 font-bold">{c.name}{c.hex === outline ? ' · lines' : ''}</span>
-                    <span className="text-[11px] tabular-nums text-forest/45">C{c.c} M{c.m} Y{c.y} K{c.k}</span>
+                    <span className="text-[11px] tabular-nums text-forest/75">C{c.c} M{c.m} Y{c.y} K{c.k}</span>
                   </li>
                 ))}
               </ul>
@@ -693,7 +698,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               <button type="button" onClick={downloadSvg} className={ghostBtn}>↓ SVG</button>
             </div>
             <button type="button" onClick={() => go('request')} className={primaryBtn}>Continue to request →</button>
-            <button type="button" onClick={() => go('colour')} className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+            <button type="button" onClick={() => go('colour')} className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/75 hover:text-forest">
               ← Keep colouring
             </button>
           </div>
@@ -706,7 +711,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
         <section aria-labelledby="studio-request" className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="lg:sticky lg:top-6 lg:self-start">
             <h2 id="studio-request" className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">Share your study with our studio</h2>
-            <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-forest/60">
+            <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-forest/75">
               No commitment yet. Every study is reviewed personally&mdash;never rushed, never mass-made&mdash;to guide sizing, yarn samples, and loom timelines.
             </p>
             <div className="mt-6 flex justify-center rounded-[2rem] bg-olive/40 p-6">
@@ -793,10 +798,10 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
             <button type="submit" disabled={sending} className={`${primaryBtn} w-full`}>
               {sending ? 'Sending your study…' : 'Send study to studio'}
             </button>
-            <p className="-mt-2 text-center font-sans text-xs leading-relaxed text-forest/50">
+            <p className="-mt-2 text-center font-sans text-xs leading-relaxed text-forest/75">
               We personally review every submission and reply with thoughts on scale, yarn materiality, and next steps.
             </p>
-            <button type="button" onClick={() => go('preview')} className="w-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
+            <button type="button" onClick={() => go('preview')} className="w-full font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/75 hover:text-forest">
               ← Back to preview
             </button>
           </form>
@@ -807,7 +812,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {step === 'sent' && (
         <section className="mx-auto max-w-xl py-16 text-center" aria-live="polite">
           <h2 className="font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-6xl">Your study has reached the studio.</h2>
-          <p className="mt-6 font-sans text-base leading-relaxed text-forest/60">
+          <p className="mt-6 font-sans text-base leading-relaxed text-forest/75">
             We&rsquo;ve saved your pattern, colour choices, and notes. Our team is reviewing your piece now and will reach out shortly to shape the next step strand by strand.
           </p>
           <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">

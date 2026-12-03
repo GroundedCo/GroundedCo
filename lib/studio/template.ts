@@ -70,14 +70,39 @@ export function loadTemplate(url: string) {
 
 const esc = (s: string) => s.replace(/[^#0-9a-fA-F]/g, '')
 
-const WOOL_FILTER = `<filter id="wool" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise"/>
-<feColorMatrix in="noise" type="saturate" values="0" result="grain"/>
-<feComposite in="SourceGraphic" in2="grain" operator="arithmetic" k1="0" k2="1" k3="0.22" k4="-0.11" result="textured"/>
-<feTurbulence type="turbulence" baseFrequency="0.012 0.25" numOctaves="1" seed="3" result="rows"/>
-<feColorMatrix in="rows" type="saturate" values="0" result="rowGrain"/>
-<feComposite in="textured" in2="rowGrain" operator="arithmetic" k1="0" k2="1" k3="0.06" k4="-0.03"/>
+/**
+ * Tufted wool, lit from the top left, without redrawing the design:
+ * - colour edges are nudged by fine noise so they look like yarn, not vector lines
+ * - a height map (cut-pile bumps on a rounded, bound edge) is lit and multiplied on
+ * - broad soft patches vary the shade, as pile does when it lies different ways
+ * - a faint highlight catches the raised rim
+ * Sizes scale with the template width. Edge and pile weights sum to 1: filter
+ * values clip at 1, which would flatten the surface.
+ */
+function woolFilter(width: number) {
+  const s = (k: number, digits = 2) => (width * k).toFixed(digits)
+  const f = (k: number) => (k / width).toFixed(5)
+  return `<filter id="wool" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="${f(716)}" numOctaves="2" seed="7" result="noise"/>
+<feDisplacementMap in="SourceGraphic" in2="noise" scale="${s(0.0021)}" xChannelSelector="R" yChannelSelector="G" result="fuzzy"/>
+<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="pileRaw"/>
+<feGaussianBlur in="pileRaw" stdDeviation="${s(0.0003)}" result="pileHeight"/>
+<feGaussianBlur in="SourceAlpha" stdDeviation="${s(0.0034)}" result="edgeHeight"/>
+<feComposite in="edgeHeight" in2="pileHeight" operator="arithmetic" k1="0" k2="0.84" k3="0.16" k4="0" result="height"/>
+<feDiffuseLighting in="height" surfaceScale="${s(0.0059)}" diffuseConstant="1.2" lighting-color="#ffffff" result="light">
+<feDistantLight azimuth="225" elevation="56"/>
+</feDiffuseLighting>
+<feTurbulence type="fractalNoise" baseFrequency="${f(4.8)}" numOctaves="2" seed="11" result="patches"/>
+<feColorMatrix in="patches" type="saturate" values="0" result="shade"/>
+<feComposite in="light" in2="shade" operator="arithmetic" k1="0.16" k2="0.92" k3="0" k4="0" result="shadedLight"/>
+<feComposite in="fuzzy" in2="shadedLight" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="lit"/>
+<feSpecularLighting in="edgeHeight" surfaceScale="${s(0.005)}" specularConstant="0.6" specularExponent="30" lighting-color="#fff6e8" result="rim">
+<feDistantLight azimuth="225" elevation="40"/>
+</feSpecularLighting>
+<feComposite in="lit" in2="rim" operator="arithmetic" k1="0" k2="1" k3="0.5" k4="0" result="finished"/>
+<feComposite in="finished" in2="SourceAlpha" operator="in"/>
 </filter>`
+}
 
 /**
  * Full SVG markup of a coloured design. With `rug`, adds a wool texture so it
@@ -94,7 +119,7 @@ export function designMarkup(
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
   ]
-  if (opts.rug) out.push(`<defs>${WOOL_FILTER}</defs>`)
+  if (opts.rug) out.push(`<defs>${woolFilter(w)}</defs>`)
   out.push(`<g${opts.rug ? ' filter="url(#wool)"' : ''}>`)
   out.push(`<path d="${tpl.outline}" fill="${esc(outline)}"/>`)
   out.push('<g fill-rule="evenodd">')
