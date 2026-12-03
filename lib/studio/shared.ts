@@ -26,13 +26,18 @@ export interface StudioTemplate {
 export const MATERIALS = {
   nz_wool: 'NZ Wool',
   tencel_silk: 'Tencel Silk',
-  cotton: 'Cotton',
+  bamboo_silk: 'Bamboo Silk',
   wool_silk_blend: 'Wool & Silk Blend',
   not_sure: 'Not sure yet — advise me',
 } as const
 export type Material = keyof typeof MATERIALS
 
-export const SIZE_PRESETS = ['120 × 180 cm', '160 × 230 cm', '200 × 300 cm', '250 × 350 cm'] as const
+/** Materials no longer offered, kept so older enquiries still show a readable name. */
+export const RETIRED_MATERIALS: Record<string, string> = { cotton: 'Cotton' }
+export const materialLabel = (key: string) =>
+  MATERIALS[key as Material] ?? RETIRED_MATERIALS[key] ?? key
+
+export const SIZE_PRESETS = ['4 × 6 ft', '5 × 8 ft', '6 × 9 ft', '8 × 10 ft'] as const
 
 export const SUBMISSION_STATUSES = {
   new: 'New',

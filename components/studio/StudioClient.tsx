@@ -31,7 +31,7 @@ const STEPS: Array<{ id: Exclude<Step, 'sent'>; title: string; hint: string }> =
   { id: 'choose', title: 'Choose', hint: 'Pick a pattern' },
   { id: 'colour', title: 'Colour', hint: 'Fill it with our yarns' },
   { id: 'preview', title: 'Preview', hint: 'See it as a rug' },
-  { id: 'request', title: 'Request', hint: 'Send it to our studio' },
+  { id: 'request', title: 'Request', hint: 'Size, material & send' },
 ]
 
 const MODES: Array<{ key: Mode; label: string; hint: string }> = [
@@ -94,6 +94,9 @@ const DyeRipple = memo(function DyeRipple({ ripple, onDone }: { ripple: Ripple; 
     </g>
   )
 })
+
+/** Keeps a feet entry to digits and one decimal place, e.g. "5.5". */
+const feetInput = (value: string) => value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d?).*$/, '$1')
 
 function readSaved(id: string): Snapshot | null {
   try {
@@ -364,11 +367,11 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     if (sizePreset === 'custom') {
       const w = Number(customW)
       const l = Number(customL)
-      if (!(w >= 30 && w <= 1000 && l >= 30 && l <= 1500)) {
-        setFormError('Please enter a custom size between 30 and 1,500 cm.')
+      if (!(w >= 1 && w <= 33 && l >= 1 && l <= 50)) {
+        setFormError('Please enter a custom size between 1 and 50 feet.')
         return
       }
-      size = `${w} × ${l} cm (custom)`
+      size = `${w} × ${l} ft (custom)`
     }
     setSending(true)
     try {
@@ -632,7 +635,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               <button type="button" onClick={downloadPng} disabled={busy} className={ghostBtn}>{busy ? 'Preparing…' : '↓ Image'}</button>
               <button type="button" onClick={downloadSvg} className={ghostBtn}>↓ SVG</button>
             </div>
-            <button type="button" onClick={() => go('request')} className={primaryBtn}>Request this rug →</button>
+            <button type="button" onClick={() => go('request')} className={primaryBtn}>Next: size &amp; material →</button>
             <button type="button" onClick={() => go('colour')} className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest/45 hover:text-forest">
               ← Keep colouring
             </button>
@@ -676,12 +679,12 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               {sizePreset === 'custom' && (
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="mb-1 block font-sans text-xs text-forest/50">Width (cm)</span>
-                    <input inputMode="numeric" value={customW} onChange={e => setCustomW(e.target.value.replace(/\D/g, ''))} className={field} placeholder="180" />
+                    <span className="mb-1 block font-sans text-xs text-forest/50">Width (ft)</span>
+                    <input inputMode="decimal" value={customW} onChange={e => setCustomW(feetInput(e.target.value))} className={field} placeholder="6" />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block font-sans text-xs text-forest/50">Length (cm)</span>
-                    <input inputMode="numeric" value={customL} onChange={e => setCustomL(e.target.value.replace(/\D/g, ''))} className={field} placeholder="270" />
+                    <span className="mb-1 block font-sans text-xs text-forest/50">Length (ft)</span>
+                    <input inputMode="decimal" value={customL} onChange={e => setCustomL(feetInput(e.target.value))} className={field} placeholder="9" />
                   </label>
                 </div>
               )}
@@ -697,7 +700,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                       material === m ? 'border-forest bg-forest/5 font-bold text-forest' : 'border-forest/15 text-forest/70 hover:border-forest/40'
                     }`}
                   >
-                    <input type="radio" name="material" value={m} checked={material === m} onChange={() => setMaterial(m)} className="accent-forest" />
+                    <input type="radio" name="material" value={m} checked={material === m} onChange={() => setMaterial(m)} className="h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-full border-2 border-forest/30 bg-cream transition-[border] checked:border-[6px] checked:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest" />
                     {MATERIALS[m]}
                   </label>
                 ))}

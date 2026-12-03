@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public.studio_submissions (
   design          JSONB NOT NULL,
   preview_path    TEXT,
   size            TEXT NOT NULL CHECK (char_length(size) BETWEEN 1 AND 60),
-  material        TEXT NOT NULL CHECK (material IN ('nz_wool', 'tencel_silk', 'cotton', 'wool_silk_blend', 'not_sure')),
+  material        TEXT NOT NULL CHECK (material IN ('nz_wool', 'tencel_silk', 'bamboo_silk', 'wool_silk_blend', 'not_sure', 'cotton')), -- cotton: retired, kept for older enquiries
   notes           TEXT CHECK (notes IS NULL OR char_length(notes) <= 2000),
   name            TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
   email           TEXT NOT NULL CHECK (char_length(email) BETWEEN 5 AND 254),

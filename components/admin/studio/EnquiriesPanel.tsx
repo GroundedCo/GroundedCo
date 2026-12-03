@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { MATERIALS, SUBMISSION_STATUSES, type SubmissionStatus } from '@/lib/studio/shared'
+import { materialLabel, SUBMISSION_STATUSES, type SubmissionStatus } from '@/lib/studio/shared'
 import { designMarkup, downloadBlob, loadTemplate } from '@/lib/studio/template'
 import { createClient } from '@/lib/supabase/client'
 
@@ -16,7 +16,7 @@ interface Submission {
   design: { fills: Record<string, string>; outline: string; colors: DesignColor[] }
   preview_path: string | null
   size: string
-  material: keyof typeof MATERIALS
+  material: string
   notes: string | null
   name: string
   email: string
@@ -53,7 +53,7 @@ function customerMessage(s: Submission, quote: string) {
   if (status === 'not_feasible') {
     lines.push('', 'We have reviewed your design carefully, and unfortunately we are unable to weave it as it stands. We would love to suggest a few changes that would make it possible.')
   } else if (quote) {
-    lines.push('', `We have reviewed it and can weave it at ${s.size} in ${MATERIALS[s.material]}. Our quotation is ₹${Number(quote).toLocaleString('en-IN')}.`)
+    lines.push('', `We have reviewed it and can weave it at ${s.size} in ${materialLabel(s.material)}. Our quotation is ₹${Number(quote).toLocaleString('en-IN')}.`)
   } else {
     lines.push('', 'Our studio is reviewing it for weaving and yarn matching, and we will share feasibility and pricing shortly.')
   }
@@ -136,7 +136,7 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
 
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-forest/10 bg-cream p-5 font-sans text-sm">
             <div><dt className={labelClass}>Size</dt><dd className="text-deep-obsidian">{submission.size}</dd></div>
-            <div><dt className={labelClass}>Material</dt><dd className="text-deep-obsidian">{MATERIALS[submission.material] ?? submission.material}</dd></div>
+            <div><dt className={labelClass}>Material</dt><dd className="text-deep-obsidian">{materialLabel(submission.material)}</dd></div>
             <div className="col-span-2"><dt className={labelClass}>Submitted</dt><dd className="text-deep-obsidian">{formatDate(submission.created_at)}</dd></div>
           </dl>
 
@@ -310,7 +310,7 @@ export default function EnquiriesPanel() {
                       <p className="truncate font-sans text-xs text-deep-obsidian/40">{r.email}</p>
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 font-sans text-sm text-deep-obsidian/70">{r.template_name}</td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-sm text-deep-obsidian/70">{r.size} · {MATERIALS[r.material] ?? r.material}</td>
+                    <td className="whitespace-nowrap px-5 py-4 font-sans text-sm text-deep-obsidian/70">{r.size} · {materialLabel(r.material)}</td>
                     <td className="px-5 py-4">
                       <div className="flex -space-x-1.5">
                         {(r.design.colors ?? []).slice(0, 8).map(c => (
