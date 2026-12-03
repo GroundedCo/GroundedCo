@@ -1,26 +1,12 @@
 'use client'
 
-import { Home } from 'lucide-react'
+import { Brush, HousePlus } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { FloatingDock } from '@/components/ui/floating-dock'
 
 const SEEN_KEY = 'grounded-studio-seen'
-
-/** The Studio's mark: a bead wound from four of the palette's yarns. Turns once on load. */
-function YarnBead() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-full w-full motion-safe:animate-[yarn-turn_1.6s_cubic-bezier(0.22,1,0.36,1)_0.4s_both]" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="#ccd5ae" />
-      <path d="M12 2a10 10 0 0 1 10 10H12z" fill="#800000" />
-      <path d="M22 12a10 10 0 0 1-10 10V12z" fill="#c99a3c" />
-      <path d="M12 22A10 10 0 0 1 2 12h10z" fill="#01472e" />
-      <circle cx="12" cy="12" r="10" fill="none" stroke="#fefae0" strokeOpacity=".7" strokeWidth="1.5" />
-      <circle cx="12" cy="12" r="2.6" fill="#fefae0" />
-    </svg>
-  )
-}
 
 /**
  * Site menu pinned to the top: Home and Studio. Slides away while scrolling
@@ -55,8 +41,8 @@ export default function SiteDock() {
   }, [pathname])
 
   const items = [
-    { title: 'Home', href: '/', icon: <Home className="h-full w-full" strokeWidth={1.75} /> },
-    { title: 'Studio', href: '/studio', icon: <YarnBead />, badge: studioSeen ? null : 'New' },
+    { title: 'Home', href: '/', icon: <HousePlus className="h-full w-full" strokeWidth={1.75} aria-hidden="true" /> },
+    { title: 'Studio', href: '/studio', icon: <Brush className="h-full w-full" strokeWidth={1.75} aria-hidden="true" />, badge: studioSeen ? null : 'New' },
   ]
 
   return (
