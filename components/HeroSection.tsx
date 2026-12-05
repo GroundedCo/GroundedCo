@@ -73,7 +73,7 @@ export default function HeroSection() {
         </div>
 
         <p
-          className="font-sans text-cream/70 text-base sm:text-lg max-w-xl mx-auto mb-10 sm:mb-14 leading-relaxed px-4 animate-hero-fade-up"
+          className="font-sans text-[#f8f6f0] text-base sm:text-lg max-w-xl mx-auto mb-10 sm:mb-14 leading-relaxed px-4 animate-hero-fade-up"
           style={{ animationDelay: '0.18s' }}
         >
           Bespoke rugs woven to order in natural fibres by master artisans
