@@ -76,8 +76,8 @@ export default function HeroSection() {
           className="font-sans text-cream/70 text-base sm:text-lg max-w-xl mx-auto mb-10 sm:mb-14 leading-relaxed px-4 animate-hero-fade-up"
           style={{ animationDelay: '0.18s' }}
         >
-          Handcrafted rugs woven by master artisans, made from natural fibres
-          and rooted in generations of tradition.
+          Bespoke rugs woven to order in natural fibres by master artisans
+          anchoring a home with quiet permanence.
         </p>
 
         <div className="animate-hero-fade-up flex flex-col items-center gap-3" style={{ animationDelay: '0.36s' }}>
