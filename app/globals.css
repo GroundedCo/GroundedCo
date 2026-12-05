@@ -134,25 +134,66 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
-/* ─── Infinite Carousel ─────────────────────────────── */
-@keyframes scroll-left {
-  from {
-    transform: translateX(0);
-  }
+/* ─── Real Homes showcase ───────────────────────────── */
+/* Each pair settles in with a fade and a 10px upward drift; the second card
+   trails the first. Leaving, a pair only fades, then drops its drift and
+   hides once it's invisible, so nothing jumps or overlaps. */
+.album-card {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  visibility: hidden;
+  transition:
+    opacity 500ms ease-out,
+    transform 0s linear 500ms,
+    visibility 0s linear 500ms;
+}
 
-  to {
-    transform: translateX(-50%);
+.album-card[data-active] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  transition:
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--album-delay, 0ms),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--album-delay, 0ms),
+    visibility 0s linear 0s;
+}
+
+/* A faint warp-and-weft grid inside each frame, echoing the loom */
+.album-weave {
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image:
+    repeating-linear-gradient(0deg, #01472e 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, #01472e 0 1px, transparent 1px 5px);
+}
+
+/* On a big screen the 5px grid reads as graph paper over the photo: finer and fainter there */
+@media (min-width: 768px) {
+  .album-weave {
+    opacity: 0.025;
+    background-image:
+      repeating-linear-gradient(0deg, #01472e 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, #01472e 0 1px, transparent 1px 3px);
   }
 }
 
-.carousel-track {
-  animation: scroll-left 35s linear infinite;
-  will-change: transform;
-}
+@media (prefers-reduced-motion: reduce) {
+  .album-card,
+  .album-card[data-active] {
+    transform: none;
+  }
 
-.carousel-track:hover,
-.carousel-track:focus-within {
-  animation-play-state: paused;
+  .album-card {
+    transition:
+      opacity 250ms ease-out,
+      visibility 0s linear 250ms;
+  }
+
+  .album-card[data-active] {
+    transition:
+      opacity 300ms ease-out,
+      visibility 0s linear 0s;
+  }
 }
 
 /* ─── Checkout Background Lines ─────────────────────── */
