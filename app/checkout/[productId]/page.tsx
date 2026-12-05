@@ -158,8 +158,8 @@ export default async function CheckoutPage({
             <h3 className="font-serif text-cream text-2xl font-light mb-3">
               We Deliver It Ourselves, Across Keralam
             </h3>
-            <p className="font-sans text-cream/75 text-sm leading-relaxed mb-4">
-              If you&apos;re in Keralam, we don&apos;t hand this off to a courier. We bring it to your door ourselves, carefully rolled, personally carried, and placed exactly where you want it.
+            <p lang="ml" className="font-sans text-cream/75 text-sm leading-loose mb-4">
+              കേരളത്തിനുള്ളിലെ വീടുകളിലേക്ക്, വളരെ ശ്രദ്ധയോടെ ഞങ്ങൾ തന്നെ നേരിട്ട് കൊണ്ടുവന്ന്, നിങ്ങൾ ഇഷ്ടപ്പെടുന്ന ഇടത്ത് കൃത്യമായി വിരിച്ചു തരുന്നു.
             </p>
             <p className="font-sans text-sage text-xs tracking-[0.15em] uppercase font-bold">
               Complimentary · No third-party handling · Your room, your way
