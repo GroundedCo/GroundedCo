@@ -55,7 +55,7 @@ export default function HeroSection() {
       <div className="relative text-center px-4 sm:px-6 mx-auto w-full max-h-screen flex flex-col items-center justify-center pt-20">
 
         <div className="font-sans text-sage text-xs sm:text-sm md:text-base tracking-[0.2em] sm:tracking-[0.25em] uppercase mb-4 sm:mb-6 animate-hero-fade-up flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3" style={{ animationDelay: '0.1s' }}>
-          <span className="font-bold whitespace-nowrap z-40">A HOME THAT IS</span>
+          <span className="font-bold whitespace-nowrap z-40">A HOME</span>
           <div className="z-40">
             <AnimatedTextCycle
               words={["HANDCRAFTED.", "THOUGHTFULLY DESIGNED.", "PERFECTLY GROUNDED."]}
