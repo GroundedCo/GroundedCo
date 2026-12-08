@@ -100,7 +100,15 @@ function formatINR(paise: number): string {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', {
-    day: 'numeric', month: 'long', year: 'numeric',
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
+  })
+}
+
+// invoice_date is a plain YYYY-MM-DD; format it without timezone shifts.
+function formatPlainDate(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   })
 }
 
@@ -160,7 +168,7 @@ export async function GET(
 
   const vars: Record<string, string> = {
     order_ref: order.order_ref,
-    date: formatDate(order.created_at),
+    date: order.invoice_date ? formatPlainDate(order.invoice_date) : formatDate(order.created_at),
     customer_name: order.customer_name || '—',
     customer_email: order.customer_email || '—',
     customer_phone: order.customer_phone || '—',

@@ -40,7 +40,13 @@ type Order = {
   address_state: string
   address_pincode: string
   notes: string
+  invoice_date: string | null
   created_at: string
+}
+
+// created_at as YYYY-MM-DD in India time, for the date input's default.
+function toIndiaYMD(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 }
 
 async function loadOrders(): Promise<Order[]> {
@@ -58,6 +64,34 @@ export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [selected, setSelected] = useState<Order | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
+  const [invoiceDate, setInvoiceDate] = useState('')
+  const [savingDate, setSavingDate] = useState(false)
+  const [dateMsg, setDateMsg] = useState<string | null>(null)
+
+  function openOrder(o: Order) {
+    setSelected(o)
+    setInvoiceDate(o.invoice_date ?? toIndiaYMD(o.created_at))
+    setDateMsg(null)
+  }
+
+  async function saveInvoiceDate(order: Order, value: string | null) {
+    setSavingDate(true)
+    setDateMsg(null)
+    const { error } = await createClient()
+      .from('orders')
+      .update({ invoice_date: value })
+      .eq('id', order.id)
+    setSavingDate(false)
+    if (error) {
+      setDateMsg(`Could not save: ${error.message}`)
+      return
+    }
+    const updated = { ...order, invoice_date: value }
+    setSelected(updated)
+    setOrders(prev => prev.map(o => (o.id === order.id ? updated : o)))
+    setInvoiceDate(value ?? toIndiaYMD(order.created_at))
+    setDateMsg(value ? 'Invoice date saved' : 'Reset to order date')
+  }
 
   const fetchOrders = useCallback(async () => {
     setLoading(true)
@@ -171,7 +205,7 @@ export default function AdminOrdersPage() {
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => setSelected(o)}
+                          onClick={() => openOrder(o)}
                           className="font-sans text-xs font-bold text-forest hover:underline whitespace-nowrap"
                         >
                           Details
@@ -267,6 +301,44 @@ export default function AdminOrdersPage() {
                 {selected.notes && (
                   <p className="font-sans text-xs text-muted-earth mt-2 italic">Note: {selected.notes}</p>
                 )}
+              </div>
+
+              {/* Invoice date */}
+              <div className="bg-cream rounded-xl p-4 border border-forest/10">
+                <label
+                  htmlFor="invoice-date"
+                  className="block font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2"
+                >
+                  Invoice Date
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    id="invoice-date"
+                    type="date"
+                    value={invoiceDate}
+                    onChange={e => { setInvoiceDate(e.target.value); setDateMsg(null) }}
+                    className="font-sans text-sm px-3 py-2 border border-forest/20 rounded-lg focus:outline-none focus:border-forest bg-wool-white text-deep-obsidian"
+                  />
+                  <button
+                    disabled={savingDate || !invoiceDate || invoiceDate === (selected.invoice_date ?? toIndiaYMD(selected.created_at))}
+                    onClick={() => saveInvoiceDate(selected, invoiceDate)}
+                    className="font-sans text-xs font-bold tracking-[0.15em] uppercase px-4 py-2 bg-forest text-cream hover:bg-deep-obsidian transition-colors rounded-lg disabled:opacity-40"
+                  >
+                    {savingDate ? 'Saving…' : 'Save'}
+                  </button>
+                  {selected.invoice_date && (
+                    <button
+                      disabled={savingDate}
+                      onClick={() => saveInvoiceDate(selected, null)}
+                      className="font-sans text-xs font-bold text-deep-obsidian/50 hover:underline disabled:opacity-40"
+                    >
+                      Use order date
+                    </button>
+                  )}
+                </div>
+                <p className="font-sans text-xs text-deep-obsidian/40 mt-2">
+                  {dateMsg ?? (selected.invoice_date ? 'Custom date set for this invoice.' : 'Defaults to the date the order was placed.')}
+                </p>
               </div>
 
               {/* Payment IDs */}
