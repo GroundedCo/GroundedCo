@@ -188,8 +188,10 @@ export default async function AboutPage() {
       )}
 
       {/* From fleece to yarn */}
-      <section id={ABOUT_ANCHORS.making} aria-label="From fleece to yarn" className="scroll-mt-24 pb-20 md:pb-30">
-        <ul className="after-roots flex snap-x [--turn:2] snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-12">
+      <section id={ABOUT_ANCHORS.making} aria-label="From fleece to yarn" className="scroll-mt-24 pb-16 md:pb-30">
+        {/* On phones the strip moves sideways only. The labels' tight lines spill below their boxes, and
+            without the padding and hidden y it would scroll those few pixels and hold up the page */}
+        <ul className="after-roots flex snap-x [--turn:2] snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-6 pb-4 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-12 md:pb-0">
           {WOOL_STEPS.map((step, i) => (
             <li key={step.label} className={`w-[68vw] shrink-0 snap-center sm:w-[44vw] md:w-auto ${WOOL_DROP[i]}`}>
               <div className="relative aspect-[4/5] overflow-hidden bg-forest/10">

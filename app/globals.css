@@ -436,14 +436,14 @@
   }
 }
 
-/* Consult: the rug is rolled out, away from the far wall, into the empty room */
+/* Consult: each photograph is rolled out, like a rug, over the one before it */
 @media (prefers-reduced-motion: no-preference) {
-  .room-rug {
-    animation: room-rug 0.9s cubic-bezier(0.45, 0, 0.3, 1) 0.25s both;
+  .photo-unroll {
+    animation: photo-unroll 0.9s cubic-bezier(0.45, 0, 0.15, 1) both;
   }
 }
 
-@keyframes room-rug {
+@keyframes photo-unroll {
   from { clip-path: inset(0 0 100% 0); }
   to   { clip-path: inset(0); }
 }
