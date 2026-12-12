@@ -196,6 +196,171 @@
   }
 }
 
+/* ─── Art & The Artist ──────────────────────────────── */
+/* On short screens the scroll hint steps aside, where it would sit on the buttons */
+@media (max-height: 700px), (min-width: 768px) and (max-height: 960px) {
+  .hero-scroll {
+    display: none;
+  }
+}
+
+/* Title lines rise onto the loom */
+.art-rise {
+  animation: art-rise 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes art-rise {
+  from { opacity: 0; transform: translateY(0.35em); }
+}
+
+/* Warp ends left loose under the rug */
+.art-fringe {
+  height: 2.25rem;
+  background:
+    repeating-linear-gradient(90deg, rgb(1 71 46 / 0.75) 0 2px, transparent 2px 9px) 0 0 / 100% 100%,
+    repeating-linear-gradient(90deg, transparent 0 4px, rgb(1 71 46 / 0.4) 4px 5px, transparent 5px 9px) 0 0 / 100% 70%;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.art-thread path {
+  stroke: var(--color-maroon);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+@media (min-width: 768px) {
+  .art-thread path {
+    stroke-width: 3;
+  }
+}
+
+/* Everything below follows the scroll. Browsers without scroll-driven
+   animation, and visitors who prefer less motion, get the finished cloth. */
+@property --woven {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+
+.art-weft {
+  display: none;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .art-loom {
+      animation: art-weave linear both;
+      animation-timeline: view();
+      animation-range: entry 25% cover 45%;
+    }
+
+    /* Close-packed cloth, then a band of loose single rows at the working edge */
+    .art-cloth {
+      mask-image:
+        linear-gradient(#000, #000),
+        repeating-linear-gradient(#000 0 3px, transparent 3px 8px);
+      mask-size:
+        100% calc(var(--woven) * 1.12 - 12%),
+        100% var(--woven);
+      mask-repeat: no-repeat;
+    }
+
+    .art-weft {
+      display: block;
+      position: absolute;
+      inset-inline: 0;
+      top: var(--woven);
+      height: 2px;
+      background: var(--color-cream);
+    }
+
+    .art-shuttle {
+      position: absolute;
+      top: 1px;
+      left: 0;
+      width: clamp(4rem, 9vw, 7rem);
+      translate: -50% -50%;
+    }
+
+    .art-weft,
+    .art-shuttle {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --loom;
+      animation-range: entry 25% cover 45%;
+    }
+
+    .art-loom {
+      view-timeline: --loom block;
+    }
+
+    .art-weft {
+      animation-name: art-weft;
+    }
+
+    .art-shuttle {
+      animation-name: art-shuttle;
+    }
+
+    .art-thread {
+      view-timeline: --thread block;
+    }
+
+    .art-thread path {
+      stroke-dasharray: 1;
+      animation: art-draw linear both;
+      animation-timeline: --thread;
+      animation-range: entry 10% cover 50%;
+    }
+
+    .art-drift {
+      scale: 1.12;
+      animation: art-drift linear both;
+      animation-timeline: view();
+    }
+
+    .art-year {
+      transform-origin: top;
+      animation: art-year linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes art-weave {
+  from { --woven: 0%; }
+  to   { --woven: 100%; }
+}
+
+/* The last row done, the shuttle is put away */
+@keyframes art-weft {
+  0%, 94% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+@keyframes art-shuttle {
+  0%, 33.3%, 66.6%  { left: 0; }
+  16.6%, 50%, 83.3% { left: 100%; }
+  100%              { left: 0; }
+}
+
+@keyframes art-draw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes art-drift {
+  from { transform: translateY(-4%); }
+  to   { transform: translateY(4%); }
+}
+
+@keyframes art-year {
+  from { transform: scaleY(0); }
+}
+
 /* ─── Checkout Background Lines ─────────────────────── */
 @keyframes line-drift-1 {
   0%, 100% { transform: translateY(0px) translateX(0px); }

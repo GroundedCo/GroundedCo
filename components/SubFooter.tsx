@@ -1,21 +1,22 @@
-/** `transparent` lets a page's own backdrop show through (the Studio). */
+/** Phones get extra room at the foot for the floating dock. `transparent` lets a page's own backdrop show through (the Studio). */
 export default function SubFooter({ transparent = false }: { transparent?: boolean } = {}) {
   const year = new Date().getFullYear()
 
   const links = [
     { label: 'About', href: '/about' },
     { label: 'Studio', href: '/studio' },
+    { label: 'Artist', href: '/art-and-the-artist' },
     { label: 'Contact', href: '/contact' },
     { label: 'Privacy', href: '/privacy' },
     { label: 'Shipping', href: '/shipping' },
   ]
 
   return (
-    <footer data-nav-theme="light" className={`relative py-8 px-6 border-t border-forest/10 ${transparent ? 'bg-transparent' : 'bg-cream'}`}>
+    <footer data-nav-theme="light" className={`relative pt-8 pb-28 md:pb-8 px-6 border-t border-forest/10 ${transparent ? 'bg-transparent' : 'bg-cream'}`}>
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Brand */}
-        <span className="font-display text-forest/60 text-2xl uppercase tracking-tighter">
-          Grounded
+        <span className="font-display text-forest/60 text-2xl uppercase tracking-tighter whitespace-nowrap">
+          The Grounded Co
         </span>
 
         {/* Links */}
@@ -34,7 +35,7 @@ export default function SubFooter({ transparent = false }: { transparent?: boole
         {/* Copyright + Admin */}
         <div className="flex items-center gap-4">
           <span className="font-sans font-bold text-forest/75 text-xs tracking-wide">
-            © {year} Grounded. All rights reserved.
+            © {year} The Grounded Co. All rights reserved.
           </span>
           <a
             href="/admin/login"
