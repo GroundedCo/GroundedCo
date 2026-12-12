@@ -64,6 +64,7 @@ export default function SiteDock() {
 
   return (
     <div
+      data-site-dock
       className={`pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),0.875rem)] z-40 flex justify-center px-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:bottom-auto md:top-4 md:z-50 ${
         scrolledDown ? 'md:-translate-y-[150%]' : ''
       }`}

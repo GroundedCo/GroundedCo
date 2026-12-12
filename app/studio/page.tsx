@@ -39,11 +39,7 @@ export default async function StudioPage() {
         <StudioClient templates={templates} colors={colors} />
       </div>
 
-      <p className="relative border-t border-forest/15 px-6 py-10 text-center font-display text-2xl uppercase tracking-tighter text-forest/60 sm:text-3xl">
-        Woven from heritage, designed for you.
-      </p>
-
-      <SubFooter transparent />
+      <SubFooter />
     </main>
   )
 }

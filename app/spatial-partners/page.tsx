@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import SpatialPartnerForm from '@/components/SpatialPartnerForm'
 import { pageMetadata } from '@/lib/seo'
+import SubFooter from '@/components/SubFooter'
 
 export const metadata: Metadata = pageMetadata(
   'Spatial Partner Registry — The Grounded Company',
@@ -77,6 +78,8 @@ export default function SpatialPartnersPage() {
           <SpatialPartnerForm />
         </div>
       </section>
+
+      <SubFooter />
     </main>
   )
 }

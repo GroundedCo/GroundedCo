@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
+import SubFooter from '@/components/SubFooter'
 
 export const dynamic = 'force-dynamic'
 
@@ -164,6 +165,8 @@ export default async function OrderConfirmationPage({
           <a href="/contact" className="underline hover:text-forest transition-colors">contact page</a>.
         </p>
       </div>
+
+      <SubFooter />
     </main>
   )
 }

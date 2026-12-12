@@ -183,11 +183,6 @@ export default async function ArtAndTheArtistPage() {
         </div>
       </section>
 
-      {/* The same closing line as the Studio */}
-      <p className="px-6 py-10 text-center text-balance font-display text-2xl uppercase tracking-tighter text-forest/60 sm:text-3xl">
-        Woven from heritage, designed for you.
-      </p>
-
       <SubFooter />
     </main>
   )

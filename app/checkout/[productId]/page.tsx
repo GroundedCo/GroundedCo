@@ -7,6 +7,7 @@ import AnimatedPrice from '@/components/AnimatedPrice'
 import CareGuideClient from '@/components/CareGuideClient'
 import HowItsMade from '@/components/HowItsMade'
 import BackLink from '@/components/BackLink'
+import SubFooter from '@/components/SubFooter'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,6 +172,8 @@ export default async function CheckoutPage({
           </div>
         </div>
       </section>
+
+      <SubFooter />
     </main>
   )
 }
