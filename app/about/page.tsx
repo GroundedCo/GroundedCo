@@ -118,7 +118,7 @@ export default async function AboutPage() {
       {/* Footer strip */}
       <section className="border-t border-forest/10 py-10">
         <div className="max-w-4xl mx-auto px-6 md:px-12 flex flex-wrap gap-6 items-center justify-between">
-          <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter">Grounded</span>
+          <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter whitespace-nowrap">The Grounded Co</span>
           <div className="flex items-center gap-6">
             <Link href="/shipping" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
             <Link href="/privacy" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>

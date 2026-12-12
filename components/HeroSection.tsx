@@ -2,7 +2,6 @@
 
 import { getImageProps } from 'next/image'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 
 import heroPortrait from '@/public/images/hero-rug-pasture-portrait.png'
 import heroWide from '@/public/images/hero-rug-pasture-wide.png'
@@ -52,7 +51,7 @@ export default function HeroSection() {
       <div className="absolute inset-0 bg-gradient-to-b from-deep-obsidian/50 via-deep-obsidian/10 to-deep-obsidian/60" />
 
       {/* Content */}
-      <div className="relative text-center px-4 sm:px-6 mx-auto w-full max-h-screen flex flex-col items-center justify-center pt-20">
+      <div className="relative text-center px-4 sm:px-6 mx-auto w-full max-h-screen flex flex-col items-center justify-center pb-16 md:pb-0 md:pt-20">
 
         <div className="font-sans text-sage text-xs sm:text-sm md:text-base tracking-[0.2em] sm:tracking-[0.25em] uppercase mb-4 sm:mb-6 animate-hero-fade-up flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3" style={{ animationDelay: '0.1s' }}>
           <span className="font-bold whitespace-nowrap z-40">A HOME</span>
@@ -73,28 +72,31 @@ export default function HeroSection() {
         </div>
 
         <p
-          className="font-sans text-[#f8f6f0] text-base sm:text-lg max-w-xl mx-auto mb-10 sm:mb-14 leading-relaxed px-4 animate-hero-fade-up"
+          className="font-sans text-[#f8f6f0] text-base sm:text-lg max-w-xl mx-auto mb-8 sm:mb-10 leading-relaxed px-4 animate-hero-fade-up"
           style={{ animationDelay: '0.18s' }}
         >
           Bespoke rugs woven to measure in natural fibres by master artisans,
           anchoring a home with quiet permanence.
         </p>
 
-        <div className="animate-hero-fade-up flex flex-col items-center gap-3" style={{ animationDelay: '0.36s' }}>
-          <Link
-            href="/spatial-partners"
-            className="inline-block border border-cream/70 text-cream font-sans font-bold text-sm sm:text-base tracking-[0.2em] uppercase px-10 sm:px-12 py-4 sm:py-5 hover:bg-cream hover:text-forest transition-all duration-300 active:bg-cream active:text-forest"
-          >
-            Spatial Partner Registry
-          </Link>
+        {/* One button, one quiet link */}
+        <div className="animate-hero-fade-up flex flex-col md:flex-row items-center justify-center gap-2 md:gap-9" style={{ animationDelay: '0.27s' }}>
           <Link
             href="/consult"
-            className="group inline-flex min-w-56 items-center justify-center gap-3 border border-sage bg-sage px-8 py-3.5 font-sans text-xs font-bold uppercase tracking-[0.28em] text-forest shadow-[0_8px_30px_rgba(204,213,174,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:border-maroon hover:bg-maroon hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream sm:text-sm"
+            className="inline-flex h-13 items-center justify-center rounded-full bg-sage px-11 font-sans text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-forest transition-colors duration-300 hover:bg-cream"
           >
             Speak to us
-            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/spatial-partners"
+            className="group inline-flex min-h-11 items-center font-sans text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-cream"
+          >
+            <span className="border-b border-cream/70 pb-1 transition-colors duration-300 group-hover:border-cream">
+              Spatial Partner Registry
+            </span>
           </Link>
         </div>
+
       </div>
 
       {/* Scroll indicator */}
