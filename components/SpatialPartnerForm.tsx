@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef, useState, type SyntheticEvent } from 'react'
-import { Check, LoaderCircle } from 'lucide-react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { Check, ChevronDown, LoaderCircle } from 'lucide-react'
 
 import { PRACTICE_TYPES, PROJECT_FOCUS, TIMELINES } from '@/lib/spatial-partners'
 
@@ -10,20 +10,29 @@ type SubmissionState =
   | { status: 'success'; studio: string }
   | { status: 'error'; message: string }
 
-const inputClassName =
-  'w-full border-b border-forest/20 bg-transparent px-0 py-3 font-sans text-base text-forest outline-none transition-colors placeholder:text-forest/30 focus:border-forest'
-const labelClassName = 'font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-forest/75'
-const pillClassName =
-  'flex cursor-pointer items-center gap-2 border border-forest/15 px-4 py-2.5 font-sans text-sm text-forest/70 transition-colors hover:border-forest/40 has-[:checked]:border-forest has-[:checked]:bg-forest has-[:checked]:text-cream has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest'
+// The inset shadow keeps the browser's autofill colour off the page
+const FIELD_CLASS =
+  'block h-12 w-full rounded-none border-b border-forest/55 bg-transparent text-lg text-forest caret-forest outline-none transition-[border-color,box-shadow] duration-200 hover:border-forest focus:border-forest focus:shadow-[0_1px_0_0_var(--color-forest)] autofill:shadow-[inset_0_0_0_100px_var(--color-cream)]'
+const LABEL_CLASS = 'block text-base font-semibold'
+const QUESTION_CLASS = 'text-xl font-semibold tracking-[-0.01em] text-balance'
+const PILL_CLASS =
+  'inline-flex h-12 cursor-pointer select-none items-center rounded-full border border-forest/45 px-4.5 text-base whitespace-nowrap transition-colors duration-300 hover:border-forest hover:bg-sage/50 has-checked:border-forest has-checked:bg-forest has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-forest'
 
-function Required() {
-  return <span aria-hidden="true" className="text-muted-earth">*</span>
+function Optional() {
+  return <span className="font-normal text-forest/75"> (optional)</span>
 }
 
 export default function SpatialPartnerForm() {
-  const formRef = useRef<HTMLFormElement>(null)
   const inFlightRef = useRef(false)
+  const thanksRef = useRef<HTMLHeadingElement>(null)
   const [submission, setSubmission] = useState<SubmissionState>({ status: 'idle' })
+
+  // The form gives way to a short thank you, so bring the reader to it
+  useEffect(() => {
+    if (submission.status !== 'success') return
+    thanksRef.current?.focus({ preventScroll: true })
+    thanksRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [submission.status])
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -63,7 +72,6 @@ export default function SpatialPartnerForm() {
         setSubmission({ status: 'error', message: result.error ?? 'We could not register your practice. Please try again.' })
         return
       }
-      formRef.current?.reset()
       setSubmission({ status: 'success', studio: String(payload.studioName ?? '') })
     } catch {
       setSubmission({ status: 'error', message: 'We could not register your practice. Check your connection and try again.' })
@@ -74,21 +82,24 @@ export default function SpatialPartnerForm() {
 
   if (submission.status === 'success') {
     return (
-      <div role="status" className="flex flex-col items-start py-6">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-cream">
-          <Check className="h-5 w-5" aria-hidden="true" />
+      <div>
+        <span className="flex size-12 items-center justify-center rounded-full bg-forest text-cream">
+          <Check className="size-5" aria-hidden="true" />
         </span>
-        <p className="mt-8 font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-forest/75">Pending review</p>
-        <h2 className="mt-3 font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon">
-          {submission.studio || 'Your studio'} is on file
-        </h2>
-        <p className="mt-6 max-w-md font-sans text-base leading-relaxed text-forest/75">
+        <h3
+          ref={thanksRef}
+          tabIndex={-1}
+          className="mt-7 font-display text-[clamp(2.5rem,4.4vw,4rem)] uppercase leading-[0.98] tracking-tighter text-balance wrap-anywhere outline-none focus-visible:shadow-none"
+        >
+          {submission.studio || 'Your studio'} is on file.
+        </h3>
+        <p className="mt-5 max-w-md text-lg leading-[1.7] text-forest/80">
           Thank you for registering. Our team reviews every practice personally and will be in touch within a few working days.
         </p>
         <button
           type="button"
           onClick={() => setSubmission({ status: 'idle' })}
-          className="mt-10 font-sans text-xs font-bold uppercase tracking-[0.2em] text-forest/75 underline-offset-4 hover:text-forest hover:underline"
+          className="mt-6 inline-flex min-h-11 items-center text-base font-semibold underline decoration-forest/50 underline-offset-4 hover:decoration-forest"
         >
           Register another practice
         </button>
@@ -99,60 +110,66 @@ export default function SpatialPartnerForm() {
   const submitting = submission.status === 'submitting'
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-10">
-      {/* Honeypot — hidden from people and assistive tech */}
+    <form onSubmit={handleSubmit} className="space-y-12">
+      {/* Honeypot: hidden from people and assistive tech */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor="sp-website">Website</label>
         <input id="sp-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <fieldset className="space-y-8">
-        <legend className="mb-6 font-display text-2xl uppercase tracking-tighter text-forest">The practice</legend>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+      <fieldset>
+        <legend className={QUESTION_CLASS}>Your practice</legend>
+        <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
           <div>
-            <label htmlFor="sp-studio" className={labelClassName}>Studio name <Required /></label>
-            <input id="sp-studio" name="studioName" type="text" autoComplete="organization" required maxLength={160} placeholder="Studio Terrain" className={inputClassName} />
+            <label htmlFor="sp-studio" className={LABEL_CLASS}>Studio name</label>
+            <input id="sp-studio" name="studioName" type="text" autoComplete="organization" required maxLength={160} className={FIELD_CLASS} />
           </div>
           <div>
-            <label htmlFor="sp-lead" className={labelClassName}>Lead designer <Required /></label>
-            <input id="sp-lead" name="leadDesigner" type="text" autoComplete="name" required maxLength={120} placeholder="Full name" className={inputClassName} />
+            <label htmlFor="sp-lead" className={LABEL_CLASS}>Lead designer</label>
+            <input id="sp-lead" name="leadDesigner" type="text" autoComplete="name" required maxLength={120} className={FIELD_CLASS} />
           </div>
           <div>
-            <label htmlFor="sp-type" className={labelClassName}>Practice type <Required /></label>
-            <select id="sp-type" name="practiceType" required defaultValue="" className={`${inputClassName} cursor-pointer appearance-none invalid:text-forest/30 [&>option]:text-forest`}>
-              <option value="" disabled>Select one</option>
-              {Object.entries(PRACTICE_TYPES).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+            <label htmlFor="sp-type" className={LABEL_CLASS}>Practice type</label>
+            <div className="relative">
+              <select id="sp-type" name="practiceType" required defaultValue="" className={`${FIELD_CLASS} cursor-pointer appearance-none pr-8 invalid:text-forest/75 [&>option]:bg-cream [&>option]:text-forest`}>
+                <option value="" disabled>Select one</option>
+                {Object.entries(PRACTICE_TYPES).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-0 top-1/2 size-5 -translate-y-1/2" strokeWidth={1.5} aria-hidden="true" />
+            </div>
           </div>
           <div>
-            <label htmlFor="sp-regions" className={labelClassName}>City / regions <Required /></label>
-            <input id="sp-regions" name="regions" type="text" required maxLength={200} placeholder="Bengaluru, Goa, Middle East" className={inputClassName} />
+            <label htmlFor="sp-regions" className={LABEL_CLASS}>City or regions</label>
+            <input id="sp-regions" name="regions" type="text" required maxLength={200} className={FIELD_CLASS} />
           </div>
-        </div>
-        <div>
-          <label htmlFor="sp-portfolio" className={labelClassName}>Portfolio link <Required /></label>
-          <input id="sp-portfolio" name="portfolioUrl" type="text" inputMode="url" autoComplete="url" required maxLength={500} placeholder="studioterrain.com or instagram.com/studioterrain" className={inputClassName} />
+          <div className="sm:col-span-2">
+            <label htmlFor="sp-portfolio" className={LABEL_CLASS}>Portfolio link</label>
+            <input id="sp-portfolio" name="portfolioUrl" type="text" inputMode="url" autoComplete="url" required maxLength={500} aria-describedby="sp-portfolio-help" className={FIELD_CLASS} />
+            <p id="sp-portfolio-help" className="mt-2 text-sm text-forest/75">Your website or Instagram page.</p>
+          </div>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="mb-6 font-display text-2xl uppercase tracking-tighter text-forest">The work</legend>
-        <p id="sp-focus-label" className={labelClassName}>Project focus <Required /> <span className="font-normal normal-case tracking-normal text-forest/35">(choose all that apply)</span></p>
-        <div role="group" aria-labelledby="sp-focus-label" className="mt-4 flex flex-wrap gap-2">
+        <legend className={QUESTION_CLASS}>What do you work on?</legend>
+        <p className="mt-1 text-base text-forest/75">Pick as many as you like.</p>
+        <div className="mt-4 flex flex-wrap gap-2.5">
           {Object.entries(PROJECT_FOCUS).map(([value, label]) => (
-            <label key={value} className={pillClassName}>
+            <label key={value} className={PILL_CLASS}>
               <input type="checkbox" name="projectFocus" value={value} className="sr-only" />
               {label}
             </label>
           ))}
         </div>
+      </fieldset>
 
-        <p id="sp-timeline-label" className={`${labelClassName} mt-10`}>Timeline <Required /></p>
-        <div role="radiogroup" aria-labelledby="sp-timeline-label" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <fieldset>
+        <legend className={QUESTION_CLASS}>When might you need a rug?</legend>
+        <div className="mt-4 flex flex-wrap gap-2.5">
           {Object.entries(TIMELINES).map(([value, label]) => (
-            <label key={value} className={pillClassName}>
+            <label key={value} className={PILL_CLASS}>
               <input type="radio" name="timeline" value={value} required className="sr-only" />
               {label}
             </label>
@@ -160,38 +177,48 @@ export default function SpatialPartnerForm() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-8">
-        <legend className="mb-6 font-display text-2xl uppercase tracking-tighter text-forest">Contact</legend>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+      <fieldset>
+        <legend className={QUESTION_CLASS}>How can we reach you?</legend>
+        <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
           <div>
-            <label htmlFor="sp-email" className={labelClassName}>Email <Required /></label>
-            <input id="sp-email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="studio@example.com" className={inputClassName} />
+            <label htmlFor="sp-email" className={LABEL_CLASS}>Email</label>
+            <input id="sp-email" name="email" type="email" autoComplete="email" required maxLength={254} className={FIELD_CLASS} />
           </div>
           <div>
-            <label htmlFor="sp-phone" className={labelClassName}>Phone / WhatsApp <Required /></label>
-            <input id="sp-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required minLength={10} maxLength={20} placeholder="+91 98765 43210" className={inputClassName} />
+            <label htmlFor="sp-phone" className={LABEL_CLASS}>Phone or WhatsApp</label>
+            <input id="sp-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required minLength={10} maxLength={20} className={FIELD_CLASS} />
           </div>
-        </div>
-        <div>
-          <label htmlFor="sp-notes" className={labelClassName}>
-            Anything we should know? <span className="font-normal normal-case tracking-normal text-forest/35">(optional)</span>
-          </label>
-          <textarea id="sp-notes" name="notes" rows={3} maxLength={2000} placeholder="A current project, a palette you're chasing, sizes you often specify…" className={`${inputClassName} resize-y leading-relaxed`} />
         </div>
       </fieldset>
 
-      <div className="space-y-4 pt-2">
+      <div>
+        <label htmlFor="sp-notes" className={QUESTION_CLASS}>
+          Anything we should know?
+          <Optional />
+        </label>
+        <p id="sp-notes-help" className="mt-1 text-base text-forest/75">A current project, a palette you are after, sizes you often specify.</p>
+        <textarea
+          id="sp-notes"
+          name="notes"
+          rows={2}
+          maxLength={2000}
+          aria-describedby="sp-notes-help"
+          className={`${FIELD_CLASS} mt-2 h-auto min-h-20 resize-none py-2 leading-relaxed field-sizing-content`}
+        />
+      </div>
+
+      <div>
+        <p aria-live="polite" className="mb-4 font-semibold text-maroon empty:hidden">
+          {submission.status === 'error' ? submission.message : ''}
+        </p>
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-3 bg-forest px-8 py-4 font-sans text-xs font-bold uppercase tracking-[0.24em] text-cream transition-colors hover:bg-deep-obsidian focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest disabled:cursor-wait disabled:opacity-65"
+          className="inline-flex h-14 w-full items-center justify-center gap-3 rounded-full bg-forest px-10 text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-cream transition-colors duration-300 hover:bg-sage hover:text-forest disabled:cursor-wait disabled:opacity-65 sm:w-auto"
         >
-          {submitting && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {submitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
           {submitting ? 'Registering' : 'Register my practice'}
         </button>
-        <p aria-live="polite" className="min-h-5 text-center font-sans text-sm text-red-700">
-          {submission.status === 'error' ? submission.message : ''}
-        </p>
       </div>
     </form>
   )
