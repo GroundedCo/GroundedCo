@@ -45,6 +45,8 @@ export interface FeaturedProduct {
   showPrice?: boolean
   /** Show the "N available" stock count on the card (default true). */
   showStock?: boolean
+  /** Taken off the shop in admin; its page still opens for anyone with the link. */
+  isHidden?: boolean
 }
 
 // ─── Hardcoded Fallbacks (original data) ─────────────────────
@@ -284,6 +286,7 @@ export async function getFeaturedProductById(productId: string): Promise<Feature
       isOneOfOne: data.is_one_of_one === true,
       showPrice: data.show_price === true,
       showStock: data.show_stock !== false,
+      isHidden: data.is_visible === false,
     }
   } catch {
     return FALLBACK_FEATURED.find(p => p.id === productId) ?? null

@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFeaturedProductById } from '@/data/products'
 import CheckoutClient from '@/components/CheckoutClient'
@@ -5,10 +7,20 @@ import ImageSlideshow from '@/components/ImageSlideshow'
 import AnimatedPrice from '@/components/AnimatedPrice'
 import CareGuideClient from '@/components/CareGuideClient'
 import HowItsMade from '@/components/HowItsMade'
+import JsonLd from '@/components/JsonLd'
 import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
+import { isRugSearchable, rugJsonLd, rugMetadata } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
+
+// The page and its metadata both need the rug; this fetches it once per visit
+const getRug = cache(getFeaturedProductById)
+
+export async function generateMetadata({ params }: { params: Promise<{ productId: string }> }): Promise<Metadata> {
+  const product = await getRug((await params).productId)
+  return product ? rugMetadata(product) : {}
+}
 
 export default async function CheckoutPage({
   params,
@@ -16,7 +28,7 @@ export default async function CheckoutPage({
   params: Promise<{ productId: string }>
 }) {
   const { productId } = await params
-  const product = await getFeaturedProductById(productId)
+  const product = await getRug(productId)
 
   if (!product) {
     notFound()
@@ -24,6 +36,7 @@ export default async function CheckoutPage({
 
   return (
     <main className="min-h-screen bg-cream relative overflow-hidden">
+      {isRugSearchable(product) && <JsonLd data={rugJsonLd(product)} />}
       {/* Animated green lines background */}
       <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
         <svg

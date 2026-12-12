@@ -8,6 +8,7 @@ import SubFooter from '@/components/SubFooter'
 export const metadata: Metadata = pageMetadata(
   'Consult — Grounded',
   'Share your space and preferences with Grounded for a personal rug consultation.',
+  '/consult',
 )
 
 const STUDIO_COLOURS_NOTE =

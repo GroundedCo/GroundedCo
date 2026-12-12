@@ -5,6 +5,7 @@ import SubFooter from '@/components/SubFooter'
 export const metadata = {
   title: 'Shipping & Delivery — Grounded',
   description: 'Shipping, delivery timelines, and returns information for Grounded rugs.',
+  alternates: { canonical: '/shipping' },
 }
 
 interface SitePage {

@@ -85,7 +85,12 @@ function ProductCard({
               itemProp="name"
               className="font-display text-forest text-4xl uppercase tracking-tighter"
             >
-              {product.malayalamName || product.name}
+              {product.isOneOfOne ? (
+                product.malayalamName || product.name
+              ) : (
+                // Claimed rugs have no button through to their page, so the name leads there
+                <Link href={`/checkout/${product.id}`}>{product.malayalamName || product.name}</Link>
+              )}
             </h3>
             {product.price > 0 && product.showPrice && (
               <span className="font-sans font-bold text-forest text-lg">

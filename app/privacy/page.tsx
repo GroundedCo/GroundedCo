@@ -5,6 +5,7 @@ import SubFooter from '@/components/SubFooter'
 export const metadata = {
   title: 'Privacy Policy — Grounded',
   description: 'The Grounded privacy policy and data practices.',
+  alternates: { canonical: '/privacy' },
 }
 
 interface SitePage {

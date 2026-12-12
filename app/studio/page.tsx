@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = pageMetadata(
   'The Grounded Studio — Design Your Own Rug',
   'Choose a heritage pattern, colour it with our yarn palette, preview it as a finished rug and send it to The Grounded Company for a custom quotation.',
+  '/studio',
 )
 
 export default async function StudioPage() {

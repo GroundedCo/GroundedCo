@@ -11,6 +11,7 @@ import { pageMetadata } from '@/lib/seo'
 export const metadata = pageMetadata(
   'Art & The Artist — Grounded',
   'Our latest rug, and the hands that brought it into being.',
+  '/art-and-the-artist',
 )
 
 // Condensed Malayalam, to sit beside Anton

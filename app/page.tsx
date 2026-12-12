@@ -4,7 +4,9 @@ import StorySection     from '@/components/StorySection'
 import TryItOutSection  from '@/components/TryItOutSection'
 import SubFooter        from '@/components/SubFooter'
 import SiteDock         from '@/components/SiteDock'
+import JsonLd           from '@/components/JsonLd'
 import { getAboutPage } from '@/lib/about-page'
+import { pageMetadata, SITE_DESCRIPTION, SITE_JSON_LD, SITE_TITLE } from '@/lib/seo'
 import {
   getCarouselProducts,
   getFeaturedProducts,
@@ -13,6 +15,8 @@ import {
   type CarouselProduct,
   type FeaturedProduct,
 } from '@/data/products'
+
+export const metadata = pageMetadata(SITE_TITLE, SITE_DESCRIPTION, '/')
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0 // Always fetch fresh stock from Supabase
@@ -40,6 +44,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-cream">
+      <JsonLd data={SITE_JSON_LD} />
       <SiteDock />
       <HeroSection />
       <InfiniteCarousel products={carouselProducts} />

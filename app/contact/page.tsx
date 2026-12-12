@@ -8,6 +8,7 @@ import SubFooter from '@/components/SubFooter'
 export const metadata = pageMetadata(
   'Contact — Grounded',
   'Reach out to the Grounded team. We\'d love to hear from you.',
+  '/contact',
 )
 
 interface ContactSettings {

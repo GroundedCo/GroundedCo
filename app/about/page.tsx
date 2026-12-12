@@ -13,6 +13,7 @@ import SubFooter from '@/components/SubFooter'
 export const metadata = pageMetadata(
   'About Us — Grounded',
   'The story behind Grounded: rugs woven from heritage, designed for you.',
+  '/about',
 )
 
 interface RugPhoto {

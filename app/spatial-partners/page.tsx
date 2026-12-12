@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = pageMetadata(
   'Spatial Partner Registry — The Grounded Company',
   'A private directory for architects, interior designers and spatial studios: priority One-of-1 previews, bespoke rug commissions and tactile material dossiers.',
+  '/spatial-partners',
 )
 
 const HEADING = 'font-display uppercase leading-[0.98] tracking-tighter text-balance'
