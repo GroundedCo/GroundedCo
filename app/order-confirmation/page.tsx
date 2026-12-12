@@ -50,7 +50,7 @@ export default async function OrderConfirmationPage({
             </svg>
             Back to Collection
           </Link>
-          <span className="font-display text-deep-obsidian text-lg uppercase tracking-tighter">Grounded</span>
+          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-deep-obsidian text-lg uppercase tracking-tighter">Grounded</Link>
           <div className="w-32" />
         </div>
       </nav>

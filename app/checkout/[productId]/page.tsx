@@ -1,9 +1,11 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFeaturedProductById } from '@/data/products'
 import CheckoutClient from '@/components/CheckoutClient'
 import ImageSlideshow from '@/components/ImageSlideshow'
 import AnimatedPrice from '@/components/AnimatedPrice'
 import CareGuideClient from '@/components/CareGuideClient'
+import HowItsMade from '@/components/HowItsMade'
 import BackLink from '@/components/BackLink'
 
 export const dynamic = 'force-dynamic'
@@ -61,7 +63,7 @@ export default async function CheckoutPage({
             </svg>
             Back to Home
           </BackLink>
-          <span className="font-display text-forest text-xl uppercase tracking-tighter">Grounded</span>
+          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
           {/* Desktop: balances the back link so the wordmark sits centred. Phones: wordmark goes to the right edge */}
           <div className="hidden w-[140px] md:block" aria-hidden="true" />
         </div>
@@ -118,6 +120,8 @@ export default async function CheckoutPage({
             <div className="mb-8">
               <CheckoutClient product={product} />
             </div>
+
+            <HowItsMade product={product} />
 
             {/* Description */}
             <p className="font-sans text-forest/70 text-sm leading-relaxed mb-8">

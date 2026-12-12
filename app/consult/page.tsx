@@ -31,7 +31,7 @@ export default async function ConsultPage({
             <span aria-hidden="true">←</span>
             {fromStudioColours ? 'Back to your design' : 'Back home'}
           </Link>
-          <span className="font-display text-lg uppercase tracking-tighter text-forest">Grounded</span>
+          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-lg uppercase tracking-tighter text-forest">Grounded</Link>
         </div>
       </nav>
 

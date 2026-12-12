@@ -3,7 +3,7 @@ export default function SubFooter({ transparent = false }: { transparent?: boole
   const year = new Date().getFullYear()
 
   const links = [
-    { label: 'About', href: '/about' },
+    { label: 'Our Story', href: '/about' },
     { label: 'Studio', href: '/studio' },
     { label: 'Artist', href: '/art-and-the-artist' },
     { label: 'Contact', href: '/contact' },

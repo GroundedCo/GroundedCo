@@ -361,6 +361,36 @@
   from { transform: scaleY(0); }
 }
 
+/* ─── About ─────────────────────────────────────────── */
+/* The roots wait out of sight for their growth to be drawn. Should that never start
+   (an old browser, a script that failed to load), they fade in by themselves */
+@media (prefers-reduced-motion: no-preference) {
+  .roots-waiting {
+    animation: roots-arrive 0.8s ease-out 4s both;
+  }
+}
+
+@keyframes roots-arrive {
+  from { opacity: 0; }
+}
+
+@keyframes story-roots {
+  from { clip-path: inset(0 40% 82% 40%); }
+  45%  { clip-path: inset(0 22% 55% 22%); }
+  to   { clip-path: inset(0); }
+}
+
+/* On the home page the roots open out as they are scrolled into view */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story-roots {
+      animation: story-roots linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%; /* full grown before it is all on screen, so no cut edge shows */
+    }
+  }
+}
+
 /* ─── Checkout Background Lines ─────────────────────── */
 @keyframes line-drift-1 {
   0%, 100% { transform: translateY(0px) translateX(0px); }

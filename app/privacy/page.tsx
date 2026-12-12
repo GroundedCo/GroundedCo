@@ -59,7 +59,7 @@ export default async function PrivacyPage() {
             </svg>
             Back
           </Link>
-          <span className="font-display text-forest text-xl uppercase tracking-tighter">Grounded</span>
+          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
           <div className="w-16" />
         </div>
       </nav>

@@ -148,7 +148,7 @@ export default async function ContactPage() {
             </svg>
             Back
           </Link>
-          <span className="font-display text-forest text-xl uppercase tracking-tighter">Grounded</span>
+          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
           <div className="w-16" />
         </div>
       </nav>
@@ -225,7 +225,7 @@ export default async function ContactPage() {
                 href="/about"
                 className="inline-flex items-center gap-2 pt-2 font-sans font-bold text-sage text-xs tracking-[0.2em] uppercase hover:text-cream transition-colors"
               >
-                More about us
+                Read our story
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                 </svg>
@@ -240,7 +240,7 @@ export default async function ContactPage() {
         <div className="max-w-6xl mx-auto px-6 md:px-12 flex flex-wrap gap-6 items-center justify-between">
           <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter whitespace-nowrap">The Grounded Co</span>
           <div className="flex items-center gap-6">
-            <Link href="/about" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">About</Link>
+            <Link href="/about" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Our Story</Link>
             <Link href="/shipping" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
             <Link href="/privacy" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
           </div>

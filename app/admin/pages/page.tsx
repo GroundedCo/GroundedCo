@@ -195,7 +195,7 @@ export default function AdminPagesPage() {
         <div className="space-y-5">
           <div className="space-y-1.5">
             <label className="font-sans font-bold text-forest/60 text-xs tracking-[0.15em] uppercase">Banner Image</label>
-            <p className="font-sans text-forest/40 text-xs">Shown full-width at the top of the About page. Wide (16:9) photos work best.</p>
+            <p className="font-sans text-forest/40 text-xs">Grows out of the opening words on the About page. Artwork on a white background works best; the white disappears into the page.</p>
             <ImageUpload
               key={about.image_url || 'empty'}
               currentUrl={about.image_url}
@@ -220,7 +220,7 @@ export default function AdminPagesPage() {
             saving={saving}
             saved={saved}
             onSave={() => savePage(about)}
-            hint="Leave a blank line between paragraphs. Wrap text in **double asterisks** to make it bold."
+            hint="Leave a blank line between paragraphs. The first short line becomes the big opening. A short line with no full stop becomes a heading. Write points as Name: text. Wrap text in **double asterisks** to make it bold."
           />
         </div>
       )}
