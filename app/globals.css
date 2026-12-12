@@ -362,11 +362,56 @@
 }
 
 /* ─── About ─────────────────────────────────────────── */
+/* The ground unrolls like a rug. The line, the roll's travel and its turning share one clock,
+   so the roll always sits on the line's leading end */
+.ground-track {
+  container-type: inline-size;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ground-line,
+  .ground-roll,
+  .ground-spin {
+    animation: ground-line 0.65s cubic-bezier(0.45, 0, 0.3, 1) both;
+  }
+  .ground-roll { animation-name: ground-roll; }
+  .ground-spin { animation-name: ground-spin; }
+}
+
+@keyframes ground-line {
+  from { transform: scaleX(0); }
+}
+
+@keyframes ground-roll {
+  from { transform: none; opacity: 1; }
+  96%  { opacity: 1; }
+  to   { transform: translateX(100cqw) scale(0.3); opacity: 0; }
+}
+
+@keyframes ground-spin {
+  to { transform: rotate(3turn); }
+}
+
+/* What follows the roots arrives with their last tips. GrowingRoots gives the cue; the long wait
+   here is only for when it cannot. Links straight to a part of the page skip it */
+@media (prefers-reduced-motion: no-preference) {
+  .after-roots {
+    animation: after-roots 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arrive, 3s) + var(--turn, 0) * 0.06s) both;
+  }
+  main:has(:target) .after-roots {
+    animation: none;
+  }
+}
+
+@keyframes after-roots {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
 /* The roots wait out of sight for their growth to be drawn. Should that never start
    (an old browser, a script that failed to load), they fade in by themselves */
 @media (prefers-reduced-motion: no-preference) {
   .roots-waiting {
-    animation: roots-arrive 0.8s ease-out 4s both;
+    animation: roots-arrive 0.6s ease-out 2.5s both;
   }
 }
 
@@ -389,6 +434,18 @@
       animation-range: entry 0% entry 90%; /* full grown before it is all on screen, so no cut edge shows */
     }
   }
+}
+
+/* Consult: the rug is rolled out, away from the far wall, into the empty room */
+@media (prefers-reduced-motion: no-preference) {
+  .room-rug {
+    animation: room-rug 0.9s cubic-bezier(0.45, 0, 0.3, 1) 0.25s both;
+  }
+}
+
+@keyframes room-rug {
+  from { clip-path: inset(0 0 100% 0); }
+  to   { clip-path: inset(0); }
 }
 
 /* ─── Checkout Background Lines ─────────────────────── */

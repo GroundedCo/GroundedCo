@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import BackLink from '@/components/BackLink'
+import GroundLine from '@/components/GroundLine'
 import GrowingRoots from '@/components/GrowingRoots'
 import { Fragment, type ReactNode } from 'react'
 import { createAnonServerClient } from '@/lib/supabase/server'
 import { ABOUT_ANCHORS, getAboutPage, isFiveHomes, isOneOfOneTitle, ROOTS_IMAGE } from '@/lib/about-page'
 import { parseAbout, splitTitle, type AboutEntry, type AboutSection } from '@/lib/about-content'
 import { pageMetadata } from '@/lib/seo'
+import SubFooter from '@/components/SubFooter'
 
 export const metadata = pageMetadata(
   'About Us — Grounded',
@@ -132,7 +134,7 @@ export default async function AboutPage() {
     isFiveHomes(title) ? photos.fiveHomes : isOneOfOneTitle(title) ? photos.oneOfOne : undefined
 
   return (
-    <main className="min-h-screen overflow-x-clip bg-cream font-sans text-forest">
+    <main className={`min-h-screen overflow-x-clip bg-cream font-sans text-forest ${page.image_url ? '[--arrive:0.7s]' : ''}`}>
       {/* Nav */}
       <nav className="sticky top-0 z-50 bg-cream/80 backdrop-blur-md border-b border-forest/10">
         <div className="max-w-6xl mx-auto px-6 md:px-12 flex items-center justify-between h-16">
@@ -161,32 +163,37 @@ export default async function AboutPage() {
         ) : (
           <h1 className={`${HEADING_CLASS} px-4 text-[clamp(3.75rem,11.6vw,13rem)]`}>{big}</h1>
         )}
-        {/* Multiplied, so the artwork's white paper becomes the page */}
-        <div className="mx-auto mt-[-0.255em] max-w-[1500px] text-[clamp(3.75rem,11.6vw,13rem)] mix-blend-multiply">
-          {page.image_url ? (
-            // Artwork from admin has no traced branches to grow along, so it fades in whole
-            <Image
-              src={page.image_url}
-              alt=""
-              width={1500}
-              height={844}
-              priority
-              quality={90}
-              sizes="(max-width: 1500px) 100vw, 1500px"
-              className="animate-fade-in h-auto w-full"
-            />
-          ) : (
-            <GrowingRoots src={ROOTS_IMAGE} />
-          )}
+        {/* The ground the words stand on. The trunk's rounded top is trimmed off (4.7% of the
+            artwork's height, 2.65% of its width), so the roots start flush from the line */}
+        <div className="mx-auto mt-[calc(var(--roll)-0.02em)] max-w-[1500px] text-[clamp(3.75rem,11.6vw,13rem)] [--roll:max(14px,0.16em)]">
+          <GroundLine className="mx-auto w-[7.17em] max-w-[calc(100%-3rem)] sm:left-[0.03em]" />
+          {/* Multiplied, so the artwork's white paper becomes the page */}
+          <div className="-mt-[2.65%] mix-blend-multiply [clip-path:inset(4.7%_0_0)]">
+            {page.image_url ? (
+              // Artwork from admin has no traced branches to grow along, so it fades in whole
+              <Image
+                src={page.image_url}
+                alt=""
+                width={1500}
+                height={844}
+                priority
+                quality={90}
+                sizes="(max-width: 1500px) 100vw, 1500px"
+                className="animate-fade-in h-auto w-full"
+              />
+            ) : (
+              <GrowingRoots src={ROOTS_IMAGE} />
+            )}
+          </div>
         </div>
       </header>
 
       {/* Introduction */}
       {intro.length > 0 && (
         <section className="mx-auto max-w-6xl px-6 pb-18 pt-12 md:px-12 md:pb-26 md:pt-18">
-          <p className="max-w-5xl text-2xl leading-[1.4] tracking-[-0.015em] text-pretty sm:text-[2.25rem] sm:leading-[1.3]">{renderInline(intro[0])}</p>
+          <p className="after-roots max-w-5xl text-2xl leading-[1.4] tracking-[-0.015em] text-pretty sm:text-[2.25rem] sm:leading-[1.3]">{renderInline(intro[0])}</p>
           {intro.length > 1 && (
-            <div className="mt-8 max-w-2xl space-y-5 text-base leading-[1.8] text-forest/80 sm:text-[17px] md:ml-auto md:mt-12">
+            <div className="after-roots mt-8 max-w-2xl space-y-5 text-base leading-[1.8] text-forest/80 [--turn:1] sm:text-[17px] md:ml-auto md:mt-12">
               {intro.slice(1).map((para, i) => (
                 <p key={i}>{renderInline(para)}</p>
               ))}
@@ -197,7 +204,7 @@ export default async function AboutPage() {
 
       {/* From fleece to yarn */}
       <section id={ABOUT_ANCHORS.making} aria-label="From fleece to yarn" className="scroll-mt-24 pb-20 md:pb-30">
-        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-12">
+        <ul className="after-roots flex snap-x [--turn:2] snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-12">
           {WOOL_STEPS.map((step, i) => (
             <li key={step.label} className={`w-[68vw] shrink-0 snap-center sm:w-[44vw] md:w-auto ${WOOL_DROP[i]}`}>
               <div className="relative aspect-[4/5] overflow-hidden bg-forest/10">
@@ -276,17 +283,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Footer strip */}
-      <section className="border-t border-forest/10 py-10">
-        <div className="max-w-6xl mx-auto px-6 md:px-12 flex flex-wrap gap-6 items-center justify-between">
-          <span className="font-display text-forest/30 text-2xl uppercase tracking-tighter whitespace-nowrap">The Grounded Co</span>
-          <div className="flex items-center gap-6">
-            <Link href="/shipping" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Shipping</Link>
-            <Link href="/privacy" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Privacy</Link>
-            <Link href="/contact" className="font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors">Contact</Link>
-          </div>
-        </div>
-      </section>
+      <SubFooter />
     </main>
   )
 }

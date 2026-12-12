@@ -2,11 +2,16 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import { preload } from 'react-dom'
 
 // For every point of the drawing, when the growth reaches it: 0 at the trunk, 1 at the last
 // tip, 16 bits across red and green. Traced from the artwork, so the two belong together.
 const TIMING = '/images/roots-growth.png'
-const SECONDS = 4.2
+const SECONDS = 1.15
+// How far through the growth the words below start to come in
+const WORDS_AT = 0.42
+// GroundLine unrolls first; by this point (ms) its roll has passed over the trunk
+const ROLL_PASSED = 310
 const MAX_WIDTH = 2200
 
 const VERTEX = `#version 300 es
@@ -46,6 +51,27 @@ async function loadBitmap(src: string) {
   if (!res.ok) throw new Error(`${src}: ${res.status}`)
   // The timing is numbers, not colour: take the bytes exactly as they are
   return createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+}
+
+/**
+ * The words under the roots (.after-roots) are hidden by a CSS animation that would bring them in
+ * by itself after a long wait. This holds that animation, and returns the cue that lets it go.
+ */
+function holdWords() {
+  const waiting = [...document.querySelectorAll('.after-roots')]
+    .flatMap((el) => el.getAnimations())
+    .filter((a) => Number(a.currentTime ?? 0) < Number(a.effect?.getTiming().delay))
+  const first = Math.min(...waiting.map((a) => Number(a.effect?.getTiming().delay)))
+  waiting.forEach((a) => a.pause())
+  let held = true
+  return () => {
+    if (!held) return
+    held = false
+    for (const a of waiting) {
+      a.currentTime = first
+      a.play()
+    }
+  }
 }
 
 /** Sets the two pictures up for drawing. Returns a function that draws one moment of the growth. */
@@ -93,6 +119,8 @@ function prepare(canvas: HTMLCanvasElement, art: TexImageSource, timing: TexImag
  * picture stands underneath and takes over once they are grown.
  */
 export default function GrowingRoots({ src }: { src: string }) {
+  // Fetched along with the page, so the roots are ready as soon as the ground is
+  preload(TIMING, { as: 'fetch', crossOrigin: 'anonymous' })
   const image = useRef<HTMLImageElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [stage, setStage] = useState<'waiting' | 'growing' | 'grown'>('waiting')
@@ -101,6 +129,12 @@ export default function GrowingRoots({ src }: { src: string }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let live = true
     let frame = 0
+    let words: (() => void) | undefined
+    // Anyone already scrolling, or arriving part way down, came to read: no waiting
+    const onScroll = () => {
+      if (window.scrollY > 8) words?.()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
 
     const grow = async () => {
       const picture = image.current
@@ -108,21 +142,31 @@ export default function GrowingRoots({ src }: { src: string }) {
       if (!picture || !surface) return
       const [timing] = await Promise.all([loadBitmap(TIMING), picture.decode()])
       if (!live) return
+      // Too late: the picture has already begun to fade in by itself, so leave it be
+      if (Number(getComputedStyle(picture).opacity) > 0) return
       surface.width = Math.min(MAX_WIDTH, Math.round(picture.clientWidth * window.devicePixelRatio))
       surface.height = Math.round((surface.width * 9) / 16)
       const draw = prepare(surface, picture, timing)
       if (!draw) return setStage('grown')
       draw(0)
       setStage('growing')
+      words = holdWords()
+      onScroll()
 
       let passed = 0
       let last = 0
+      const ground = document.querySelector('.ground-line')?.getAnimations()[0]
       const step = (time: number) => {
-        // A stalled page picks up where it left off rather than skipping ahead
-        if (last) passed += Math.min(0.05, (time - last) / 1000)
+        if (ground?.playState === 'running' && Number(ground.currentTime ?? 0) < ROLL_PASSED) {
+          frame = requestAnimationFrame(step)
+          return
+        }
+        // A slow phone drops frames to finish on time; only a real stall (a hidden tab) is waited out
+        if (last) passed += Math.min(0.25, (time - last) / 1000)
         last = time
         const p = Math.min(1, passed / SECONDS)
         draw(1 - Math.pow(1 - p, 1.35)) // slows as the tips thin out
+        if (p >= WORDS_AT) words?.()
         if (p < 1) frame = requestAnimationFrame(step)
         else setStage('grown')
       }
@@ -132,6 +176,8 @@ export default function GrowingRoots({ src }: { src: string }) {
     grow().catch(() => live && setStage('grown'))
     return () => {
       live = false
+      words?.()
+      window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(frame)
     }
   }, [])
