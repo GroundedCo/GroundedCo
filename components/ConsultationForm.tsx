@@ -186,7 +186,7 @@ export default function ConsultationForm({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-10 xl:gap-x-24">
       {!sent && (
         <header className="lg:col-start-2">
-          <h1 className={`${headingClass} text-[clamp(3rem,5.4vw,4.75rem)]`}>{heading}</h1>
+          <h1 className={`${headingClass} text-[clamp(3rem,5.4vw,4.75rem)] text-maroon`}>{heading}</h1>
           <p className="mt-4 max-w-[34rem] text-[17px] leading-[1.7] text-forest/80 text-pretty">{intro}</p>
         </header>
       )}
@@ -219,7 +219,7 @@ export default function ConsultationForm({
 
       {sent ? (
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-          <h1 ref={thanksRef} tabIndex={-1} className={`${headingClass} text-[clamp(3rem,5.4vw,4.75rem)] wrap-anywhere outline-none focus-visible:shadow-none`}>
+          <h1 ref={thanksRef} tabIndex={-1} className={`${headingClass} text-[clamp(3rem,5.4vw,4.75rem)] text-maroon wrap-anywhere outline-none focus-visible:shadow-none`}>
             Thank you, {submission.name}.
           </h1>
           <p className="mt-5 max-w-md text-lg leading-[1.7] text-forest/80">{submission.message}</p>
@@ -268,7 +268,9 @@ export default function ConsultationForm({
                   // eslint-disable-next-line @next/next/no-img-element -- a local preview, never uploaded to be optimised
                   <img src={room.url} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
                 ) : (
-                  <ImagePlus className="mx-1 size-6 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-maroon text-cream" aria-hidden="true">
+                    <ImagePlus className="size-5" strokeWidth={1.5} />
+                  </span>
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold" aria-hidden="true">

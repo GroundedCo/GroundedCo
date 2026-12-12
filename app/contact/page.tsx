@@ -101,7 +101,7 @@ function ContactRow({
       {/* Forest fill slides up on hover */}
       <span className="absolute inset-0 bg-forest translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" />
 
-      <span className="relative z-10 shrink-0 w-12 h-12 rounded-full border border-forest/20 group-hover:border-sage/30 flex items-center justify-center text-forest group-hover:text-sage transition-colors duration-500">
+      <span className="relative z-10 shrink-0 w-12 h-12 rounded-full bg-maroon group-hover:bg-sage flex items-center justify-center text-cream group-hover:text-forest transition-colors duration-500">
         {icon}
       </span>
 
@@ -145,7 +145,7 @@ export default async function ContactPage() {
       <section className="max-w-6xl mx-auto px-6 md:px-12 pt-16 sm:pt-24 pb-20 sm:pb-28 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start">
         <div className="lg:sticky lg:top-32">
           <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.25em] uppercase mb-5">{brand}</p>
-          <h1 className="font-display text-forest text-6xl sm:text-8xl uppercase tracking-tighter leading-[0.9] mb-8">
+          <h1 className="font-display text-maroon text-6xl sm:text-8xl uppercase tracking-tighter leading-[0.9] mb-8">
             Get in
             <br />
             Touch

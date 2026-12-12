@@ -109,8 +109,8 @@ function DimensionString({ from, to, end, unit, vertical = false }: { from: numb
             dominantBaseline="central"
             strokeWidth="13"
             strokeLinejoin="round"
-            className={`stroke-cream fill-forest tabular-nums [paint-order:stroke] ${
-              isRug ? 'text-[25px] font-bold lg:text-[15px]' : 'text-[20px] lg:text-[12.5px]'
+            className={`stroke-cream tabular-nums [paint-order:stroke] ${
+              isRug ? 'fill-maroon text-[25px] font-bold lg:text-[15px]' : 'fill-forest text-[20px] lg:text-[12.5px]'
             } ${!isRug && length < 84 ? (length < 46 ? 'hidden' : 'max-lg:hidden') : ''}`}
           >
             {formatLength(length, unit)}
@@ -164,7 +164,7 @@ function Furniture({ room }: { room: RoomId }) {
         <rect x="220" y="168" width="120" height="58" rx="3" className={piece} vectorEffect="non-scaling-stroke" />
         <circle cx="432" cy="52" r="23" className={piece} vectorEffect="non-scaling-stroke" />
         <circle cx="432" cy="52" r="11" className={detail} vectorEffect="non-scaling-stroke" />
-        <Plant x={512} y={392} />
+        <Plant x={516} y={404} />
       </>
     )
   }
@@ -227,6 +227,23 @@ function Shell({ room }: { room: RoomId }) {
   )
 }
 
+/** Says what the corner is for, until it has been pulled once. It moves with the corner. */
+function PullLabel({ x, y, width, height, gap, className }: { x: number; y: number; width: number; height: number; gap: number; className: string }) {
+  const left = Math.min(x - 4, ROOM_W - 8 - width)
+  const below = y + gap + height <= ROOM_D - 4
+  return (
+    <g className={className} transform={`translate(${left} ${below ? y + gap : y - gap - height})`}>
+      <rect width={width} height={height} rx={height / 2} className="fill-maroon" />
+      <text x={width / 2} y={height / 2} textAnchor="middle" dominantBaseline="central" className="fill-cream font-semibold">
+        Pull to resize
+      </text>
+    </g>
+  )
+}
+
+const NUDGE = 26 // how far the corner pulls itself out to show that it moves
+const NUDGE_MS = 1500
+
 const legend = 'text-base font-semibold'
 const choice =
   'inline-flex h-11 cursor-pointer select-none items-center rounded-full border border-forest/45 px-4 text-base whitespace-nowrap transition-colors duration-300 hover:border-forest hover:bg-sage/50 has-checked:border-forest has-checked:bg-forest has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-forest'
@@ -238,6 +255,8 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
 
   const [room, setRoom] = useState<RoomId>('living')
   const [rug, setRug] = useState<Box>(ROOMS.living.rug)
+  const [pulled, setPulled] = useState(false)
+  const [nudge, setNudge] = useState(0)
   const [unit, setUnit] = useState<Unit>('ft')
   const [pattern, setPattern] = useState(0)
   const [yarn, setYarn] = useState(0)
@@ -280,6 +299,37 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
     }
   }, [ready, templates, yarn])
 
+  // Once the plan is in view, the corner pulls itself out a little and settles back, one time
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg || !ready || pulled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    let timer = 0
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        timer = window.setTimeout(() => {
+          const start = performance.now()
+          const tick = (now: number) => {
+            if (dragRef.current) return setNudge(0)
+            const t = Math.min(Math.max((now - start) / NUDGE_MS, 0), 1)
+            setNudge(t < 1 ? NUDGE * Math.sin(Math.PI * t) ** 2 : 0)
+            if (t < 1) frame = requestAnimationFrame(tick)
+          }
+          frame = requestAnimationFrame(tick)
+        }, 1100)
+      },
+      { threshold: 0.7 },
+    )
+    observer.observe(svg)
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+    }
+  }, [ready, pulled])
+
   // Phones do not all honour touch-action inside a drawing, so a finger on a corner is kept from
   // scrolling the page here. React's own touch listeners are passive and cannot do this.
   useEffect(() => {
@@ -310,16 +360,22 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
     if (!corner && event.pointerType === 'touch') return
     event.currentTarget.setPointerCapture(event.pointerId)
     dragRef.current = { corner, from: rug, ...toRoom(event) }
+    setNudge(0)
+    if (corner) setPulled(true)
   }
 
   function drag(event: ReactPointerEvent) {
     const held = dragRef.current
     if (!held) return
+    const { corner, from } = held
     const p = toRoom(event)
+    const dx = p.x - held.x
+    const dy = p.y - held.y
+    // The corner keeps its distance from the pointer, so taking it by its label does not make it jump
     setRug(
-      held.corner
-        ? pullCorner(held.from, held.corner, p.x, p.y, unit)
-        : moveRug(held.from, p.x - held.x, p.y - held.y),
+      corner
+        ? pullCorner(from, corner, from.x + (corner.right ? from.w : 0) + dx, from.y + (corner.bottom ? from.h : 0) + dy, unit)
+        : moveRug(from, dx, dy),
     )
   }
 
@@ -336,6 +392,12 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
     setRug((r) => resizeRug(r, side, direction, unit))
   }
 
+  // The nudge is only drawn; the sizes and notes below the plan keep to the real rug
+  const drawn: Box = {
+    ...rug,
+    w: rug.w + Math.max(0, Math.min(nudge, ROOM_W - 10 - rug.x - rug.w)),
+    h: rug.h + Math.max(0, Math.min(nudge, ROOM_D - 10 - rug.y - rug.h)),
+  }
   const note = roomNote(room, rug, unit)
   const area = unit === 'ft' ? `${((rug.w * rug.h) / 929.03).toFixed(0)} sq ft` : `${((rug.w * rug.h) / 10000).toFixed(1)} m²`
 
@@ -363,23 +425,23 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
         >
-          <rect x={rug.x} y={rug.y} width={rug.w} height={rug.h} fill={YARNS[yarn].colours[0]} />
-          {shown.before && <RugImage src={shown.before} rug={rug} />}
-          {shown.now && <RugImage key={shown.now} src={shown.now} rug={rug} className="photo-unroll [transform-box:fill-box]" />}
-          <rect x={rug.x} y={rug.y} width={rug.w} height={rug.h} className="fill-none stroke-forest" vectorEffect="non-scaling-stroke" />
+          <rect x={drawn.x} y={drawn.y} width={drawn.w} height={drawn.h} fill={YARNS[yarn].colours[0]} />
+          {shown.before && <RugImage src={shown.before} rug={drawn} />}
+          {shown.now && <RugImage key={shown.now} src={shown.now} rug={drawn} className="photo-unroll [transform-box:fill-box]" />}
+          <rect x={drawn.x} y={drawn.y} width={drawn.w} height={drawn.h} className="fill-none stroke-forest" vectorEffect="non-scaling-stroke" />
         </g>
 
         <g className="pointer-events-none">
           <Furniture room={room} />
           <Shell room={room} />
           <path d="M0 322H90A90 90 0 0 1 0 412" className="fill-none stroke-forest" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
-          <DimensionString from={rug.x} to={rug.x + rug.w} end={ROOM_W} unit={unit} />
-          <DimensionString from={rug.y} to={rug.y + rug.h} end={ROOM_D} unit={unit} vertical />
+          <DimensionString from={drawn.x} to={drawn.x + drawn.w} end={ROOM_W} unit={unit} />
+          <DimensionString from={drawn.y} to={drawn.y + drawn.h} end={ROOM_D} unit={unit} vertical />
         </g>
 
         {CORNERS.map((corner) => {
-          const cx = corner.right ? rug.x + rug.w : rug.x
-          const cy = corner.bottom ? rug.y + rug.h : rug.y
+          const cx = corner.right ? drawn.x + drawn.w : drawn.x
+          const cy = corner.bottom ? drawn.y + drawn.h : drawn.y
           return (
             <g
               key={`${corner.right}${corner.bottom}`}
@@ -395,10 +457,17 @@ export default function RoomPlan({ templates }: { templates: StudioTemplate[] })
                 cx={cx}
                 cy={cy}
                 r="12"
-                className="touch-none fill-cream stroke-forest transition-[fill] duration-200 group-hover:fill-sage lg:[r:8px]"
+                className="touch-none fill-maroon stroke-cream transition-[fill] duration-200 group-hover:fill-forest lg:[r:8px]"
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
               />
+              {/* Faded rather than removed: a finger may still be on it */}
+              {corner.right && corner.bottom && (
+                <g className={`touch-none transition-opacity duration-300 ${pulled ? 'pointer-events-none opacity-0' : ''}`}>
+                  <PullLabel x={cx} y={cy} width={158} height={34} gap={15} className="text-[21px] lg:hidden" />
+                  <PullLabel x={cx} y={cy} width={104} height={25} gap={12} className="text-[13px] max-lg:hidden" />
+                </g>
+              )}
             </g>
           )
         })}

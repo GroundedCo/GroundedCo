@@ -36,7 +36,7 @@ export default async function SpatialPartnersPage() {
 
       <section className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-y-9 px-6 pb-20 pt-8 md:px-12 md:pb-26 md:pt-2 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-x-14 xl:gap-x-20">
         <header className="lg:sticky lg:top-10 lg:self-start lg:pt-4">
-          <h1 className={`${HEADING} text-[clamp(3.5rem,6.6vw,6rem)]`}>We weave to your plan.</h1>
+          <h1 className={`${HEADING} text-[clamp(3.5rem,6.6vw,6rem)] text-maroon`}>We weave to your plan.</h1>
           <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.7] text-forest/80 text-pretty">
             The Spatial Partner Registry is our private directory of architects, interior designers and spatial studios. Partners are considered for bespoke commissions, in custom sizes and palettes woven around the proportions and light of a project.
           </p>
@@ -98,7 +98,7 @@ export default async function SpatialPartnersPage() {
         className="mx-auto grid max-w-7xl scroll-mt-16 grid-cols-[minmax(0,1fr)] gap-y-10 px-6 py-20 md:scroll-mt-0 md:px-12 md:py-30 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-x-14 xl:gap-x-20"
       >
         <header className="lg:sticky lg:top-16 lg:self-start">
-          <h2 id="register-heading" className={`${HEADING} text-[clamp(2.75rem,5vw,4.5rem)]`}>Register your practice.</h2>
+          <h2 id="register-heading" className={`${HEADING} text-[clamp(2.75rem,5vw,4.5rem)] text-maroon`}>Register your practice.</h2>
           <p className="mt-5 max-w-[30rem] text-[17px] leading-[1.7] text-forest/80 text-pretty">
             Our team reviews every registration personally before partner benefits begin, and will be in touch within a few working days.
           </p>
