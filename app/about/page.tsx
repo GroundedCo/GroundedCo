@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import BackLink from '@/components/BackLink'
 import GroundLine from '@/components/GroundLine'
 import GrowingRoots from '@/components/GrowingRoots'
 import { Fragment, type ReactNode } from 'react'
@@ -8,6 +7,7 @@ import { createAnonServerClient } from '@/lib/supabase/server'
 import { ABOUT_ANCHORS, getAboutPage, isFiveHomes, isOneOfOneTitle, ROOTS_IMAGE } from '@/lib/about-page'
 import { parseAbout, splitTitle, type AboutEntry, type AboutSection } from '@/lib/about-content'
 import { pageMetadata } from '@/lib/seo'
+import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
 export const metadata = pageMetadata(
@@ -135,22 +135,7 @@ export default async function AboutPage() {
 
   return (
     <main className={`min-h-screen overflow-x-clip bg-cream font-sans text-forest ${page.image_url ? '[--arrive:0.7s]' : ''}`}>
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 bg-cream/80 backdrop-blur-md border-b border-forest/10">
-        <div className="max-w-6xl mx-auto px-6 md:px-12 flex items-center justify-between h-16">
-          <BackLink
-            href="/"
-            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2 min-h-11"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-            </svg>
-            Back
-          </BackLink>
-          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
-          <div className="w-16" />
-        </div>
-      </nav>
+      <PageBar />
 
       {/* The words stand on the ground; the roots grow from them */}
       <header className="pt-10 text-center sm:pt-14">

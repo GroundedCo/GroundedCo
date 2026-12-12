@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
 import SpatialPartnerForm from '@/components/SpatialPartnerForm'
 import { pageMetadata } from '@/lib/seo'
+import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
 export const metadata: Metadata = pageMetadata(
@@ -31,18 +31,7 @@ const BENEFITS = [
 export default function SpatialPartnersPage() {
   return (
     <main className="min-h-screen bg-cream text-forest">
-      <nav className="border-b border-forest/10 bg-cream/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 md:px-12">
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/75 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
-          >
-            <span aria-hidden="true">←</span>
-            Back home
-          </Link>
-          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-lg uppercase tracking-tighter text-forest">Grounded</Link>
-        </div>
-      </nav>
+      <PageBar />
 
       <section className="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-6 py-16 md:px-12 md:py-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
         <header className="lg:sticky lg:top-24 lg:self-start">

@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { createAnonServerClient } from '@/lib/supabase/server'
+import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
 export const metadata = {
@@ -48,22 +48,7 @@ export default async function PrivacyPage() {
 
   return (
     <main className="min-h-screen bg-cream">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 bg-cream/80 backdrop-blur-md border-b border-forest/10">
-        <div className="max-w-4xl mx-auto px-6 md:px-12 flex items-center justify-between h-16">
-          <Link
-            href="/"
-            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-            </svg>
-            Back
-          </Link>
-          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
-          <div className="w-16" />
-        </div>
-      </nav>
+      <PageBar />
 
       {/* Header */}
       <section className="max-w-4xl mx-auto px-6 md:px-12 pt-20 pb-12">

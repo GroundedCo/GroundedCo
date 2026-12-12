@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFeaturedProductById } from '@/data/products'
 import CheckoutClient from '@/components/CheckoutClient'
@@ -6,7 +5,7 @@ import ImageSlideshow from '@/components/ImageSlideshow'
 import AnimatedPrice from '@/components/AnimatedPrice'
 import CareGuideClient from '@/components/CareGuideClient'
 import HowItsMade from '@/components/HowItsMade'
-import BackLink from '@/components/BackLink'
+import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
 export const dynamic = 'force-dynamic'
@@ -51,24 +50,7 @@ export default async function CheckoutPage({
           </g>
         </svg>
       </div>
-      {/* Top navigation bar */}
-      <nav className="sticky top-0 z-50 bg-cream/80 backdrop-blur-md border-b border-forest/10">
-        <div className="max-w-7xl mx-auto px-6 md:px-16 flex items-center justify-between h-16">
-          {/* Returns to wherever on the site the visitor came from; the homepage if they arrived from outside */}
-          <BackLink
-            href="/"
-            className="font-sans text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200 flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-            </svg>
-            Back to Home
-          </BackLink>
-          <Link href="/" aria-label="Grounded, home" className="inline-flex min-h-11 items-center font-display text-forest text-xl uppercase tracking-tighter">Grounded</Link>
-          {/* Desktop: balances the back link so the wordmark sits centred. Phones: wordmark goes to the right edge */}
-          <div className="hidden w-[140px] md:block" aria-hidden="true" />
-        </div>
-      </nav>
+      <PageBar label="Back to Home" />
 
       {/* Hero product section */}
       <section className="max-w-7xl mx-auto px-6 md:px-16 pt-12 pb-20">
