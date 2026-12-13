@@ -404,15 +404,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                       <span
                         className={cn(
                           'sm-panel-itemLabel inline-block font-bold text-4xl sm:text-5xl md:text-6xl uppercase tracking-tighter transition-colors',
-                          item.label === 'Enter the Quiet'
-                            ? 'text-forest drop-shadow-[0_0_36px_rgba(204,213,174,0.28)]'
-                            : 'text-deep-obsidian group-hover:text-[var(--sm-accent)]'
+                          'text-deep-obsidian group-hover:text-[var(--sm-accent)]'
                         )}
-                        style={
-                          item.label === 'Enter the Quiet'
-                            ? { textShadow: '0 0 30px rgba(204,213,174,0.26)' }
-                            : undefined
-                        }
                       >
                         {item.label}
                       </span>

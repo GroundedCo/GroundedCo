@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
-    "@paper-design/shaders-react": "^0.0.72",
     "@radix-ui/react-slot": "^1.2.4",
     "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.101.1",

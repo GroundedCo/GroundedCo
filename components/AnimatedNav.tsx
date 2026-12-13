@@ -97,7 +97,6 @@ function useNavTheme(): NavTheme {
 
 const navItems = [
   { name: "Home", href: "/" },
-  { name: "Enter the Quiet", href: "/enter-the-quiet" },
 ];
 
 const EXPAND_SCROLL_THRESHOLD = 80;

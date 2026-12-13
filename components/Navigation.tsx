@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from 'next/navigation'
-import { Home, Leaf, Menu as MenuIcon } from 'lucide-react'
+import { Home, Menu as MenuIcon } from 'lucide-react'
 import { MenuContainer, MenuItem } from '@/components/ui/floating-menu'
 
 export function Navigation() {
@@ -18,11 +18,6 @@ export function Navigation() {
           onClick={() => router.push('/')}
           isActive={pathname === '/'}
           icon={<Home />}
-        />
-        <MenuItem 
-          onClick={() => router.push('/enter-the-quiet')}
-          isActive={pathname === '/enter-the-quiet'}
-          icon={<Leaf />}
         />
       </MenuContainer>
     </div>

@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   },
   // Pages that work as usual but should never be listed in search
   async headers() {
-    return ['/admin/:path*', '/order-confirmation', '/enter-the-quiet'].map((source) => ({
+    return ['/admin/:path*', '/order-confirmation'].map((source) => ({
       source,
       headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
     }))
