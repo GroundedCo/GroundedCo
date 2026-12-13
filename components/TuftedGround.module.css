@@ -1,0 +1,51 @@
+/* The drawings in /images/real-homes are 1440 wide. --u is one of their units on screen, so the
+   edges, the carving and the room left around them all grow together. The top edge is drawn in
+   360 units with the content starting at 352; the bottom edge takes 300, the content ending at 40. */
+.lay {
+  --u: calc(max(100vw, 900px) / 1440);
+  position: relative;
+  padding-bottom: calc(270 * var(--u));
+}
+
+.rug {
+  position: absolute;
+  top: calc(-352 * var(--u));
+  bottom: calc(10 * var(--u));
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  z-index: -1; /* behind everything else on the page, the site bar included */
+  pointer-events: none;
+}
+
+/* The same shape twice: the depth of the pile, then the rug itself on top */
+.depth,
+.face {
+  --w: calc(1440 * var(--u));
+  position: absolute;
+  inset: 0;
+  mask:
+    url('/images/real-homes/edge-top.svg') left top / var(--w) calc(360 * var(--u)) no-repeat,
+    url('/images/real-homes/edge-bottom.svg') left bottom / var(--w) calc(300 * var(--u)) no-repeat,
+    linear-gradient(#000 0 0) left calc(358 * var(--u)) / 100% calc(100% - 656 * var(--u)) no-repeat;
+}
+
+.depth {
+  background: #aab78a;
+  transform: translateY(7px);
+}
+
+.face {
+  background:
+    url('/images/real-homes/pile.svg') 0 0 / 160px,
+    url('/images/real-homes/rim-top.svg') left top / var(--w) calc(360 * var(--u)) no-repeat,
+    url('/images/real-homes/rim-bottom.svg') left bottom / var(--w) calc(300 * var(--u)) no-repeat,
+    url('/images/real-homes/carving.svg') left top / var(--w) auto repeat-y,
+    #dbe2bf; /* sage, let down with cream so the photographs stay the strongest thing here */
+}
+
+@media (min-width: 768px) {
+  .lay {
+    --u: calc(max(100vw, 1100px) / 1440);
+  }
+}

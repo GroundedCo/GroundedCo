@@ -4,7 +4,7 @@ import { isRugSearchable, SITE_URL } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic' // rugs come and go in admin
 
-const PAGES = ['', '/studio', '/about', '/art-and-the-artist', '/consult', '/spatial-partners', '/contact', '/shipping', '/privacy']
+const PAGES = ['', '/studio', '/real-homes', '/about', '/art-and-the-artist', '/consult', '/spatial-partners', '/contact', '/shipping', '/privacy']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rugs = (await getFeaturedProducts()).filter(isRugSearchable)

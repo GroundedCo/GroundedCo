@@ -27,7 +27,8 @@ export default function BackLink({
     if (document.referrer && new URL(document.referrer).origin === location.origin) return true
     // Or moved here inside the site after the first load (client-side navigation)
     const first = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-    return !!first && first.name !== location.href
+    // (the path only: opening something on the same page can change the rest of the address)
+    return !!first && new URL(first.name).pathname !== location.pathname
   }
 
   return (

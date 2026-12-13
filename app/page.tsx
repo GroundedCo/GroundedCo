@@ -10,7 +10,6 @@ import { pageMetadata, SITE_DESCRIPTION, SITE_JSON_LD, SITE_TITLE } from '@/lib/
 import {
   getCarouselProducts,
   getFeaturedProducts,
-  FALLBACK_CAROUSEL,
   FALLBACK_FEATURED,
   type CarouselProduct,
   type FeaturedProduct,
@@ -22,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0 // Always fetch fresh stock from Supabase
 
 export default async function Home() {
-  let carouselProducts: CarouselProduct[] = FALLBACK_CAROUSEL
+  let carouselProducts: CarouselProduct[] = []
   let featuredProducts: FeaturedProduct[] = FALLBACK_FEATURED
 
   const about = getAboutDoc() // never throws; falls back to the stand-in artwork
@@ -32,9 +31,7 @@ export default async function Home() {
       getCarouselProducts(),
       getFeaturedProducts(),
     ])
-    if (Array.isArray(carousel) && carousel.length > 0) {
-      carouselProducts = carousel
-    }
+    carouselProducts = carousel
     if (Array.isArray(featured) && featured.length > 0) {
       featuredProducts = featured
     }

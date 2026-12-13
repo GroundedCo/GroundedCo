@@ -54,11 +54,12 @@ export default function ScrollMemory() {
   // Back/forward: flag the next page change for restoring
   useEffect(() => {
     const onPop = () => {
-      ;(window as unknown as { __groundedRestore?: boolean }).__groundedRestore = true
+      // Same page, only the ?… part changed (a home closing): nothing to restore
+      ;(window as unknown as { __groundedRestore?: boolean }).__groundedRestore = location.pathname !== pathname
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     const w = window as unknown as { __groundedRestore?: boolean }

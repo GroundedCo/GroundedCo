@@ -100,9 +100,9 @@ export default function AdminCarouselPage() {
   if (editing) {
     const set = (patch: Partial<CarouselRow>) => setEditing({ ...editing, ...patch })
     const photos = [
-      { key: 'carousel_image', label: 'Carousel photo' },
+      { key: 'carousel_image', label: 'Home page photo' },
       { key: 'studio_image', label: 'Studio photo' },
-      { key: 'ugc_image', label: 'Photo from the customer' },
+      { key: 'ugc_image', label: 'Photo in their home, shown on Real Homes' },
     ] as const
     return (
       <>
@@ -176,7 +176,7 @@ export default function AdminCarouselPage() {
           </button>
         }
       >
-        The gallery on the home page, in the order visitors see it.
+        Rugs in real homes, in the order visitors see them on the home page and the Real Homes page.
       </PageHead>
 
       {loading ? (

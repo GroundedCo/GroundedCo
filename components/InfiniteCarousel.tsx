@@ -2,6 +2,9 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { Inter } from 'next/font/google'
+import { ArrowUpRight } from 'lucide-react'
 import type { CarouselProduct } from '@/data/products'
 import ProductModal from './ProductModal'
 import { MagneticText } from './MagneticText'
@@ -16,8 +19,12 @@ import { MagneticText } from './MagneticText'
  *   let go and it carries on. A quick tap (no drag, no hold) opens that home.
  * - It also waits while a mouse rests on it, a card has keyboard focus, a home
  *   is open, or the album is off screen / the tab is hidden.
+ * - The button underneath opens the page with every home.
  * - Only the current pair is visible and reachable; the rest are hidden and inert.
  */
+
+// The cards' labels and descriptions; well below the fold, so not preloaded
+const inter = Inter({ subsets: ['latin'], display: 'swap', preload: false })
 
 const CYCLE_MS = 4500 // each pair on screen, transition included
 const MIN_AFTER_RELEASE_MS = 1500 // after a hold, never jump straight away
@@ -47,8 +54,9 @@ function AlbumCard({
       <button
         type="button"
         onClick={() => onOpen(product)}
-        className="group absolute inset-0 cursor-pointer select-none overflow-hidden rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-forest focus-visible:ring-offset-4 focus-visible:ring-offset-cream [-webkit-touch-callout:none]"
-        aria-label={`View ${product.name}`}
+        className={`album-open ${inter.className} absolute inset-0 cursor-pointer select-none overflow-hidden rounded-[1.5rem] md:rounded-[2.5rem] text-left text-cream shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-forest focus-visible:ring-offset-4 focus-visible:ring-offset-cream [-webkit-touch-callout:none]`}
+        aria-label={`${product.name}, explore collection`}
+        aria-haspopup="dialog"
       >
         <Image
           src={product.carouselImage}
@@ -56,21 +64,41 @@ function AlbumCard({
           fill
           draggable={false}
           sizes="(max-width: 768px) 50vw, 384px"
-          className="pointer-events-none object-cover transition-transform duration-700 md:group-hover:scale-[1.03]"
+          className="album-photo pointer-events-none object-cover"
         />
 
         {/* Faint woven grid, purely decorative */}
-        <div aria-hidden="true" className="album-weave pointer-events-none absolute inset-0" />
+        <span aria-hidden="true" className="album-weave pointer-events-none absolute inset-0" />
 
-        {/* Name: desktop hover and keyboard focus */}
-        <div className="absolute inset-0 flex items-end bg-maroon/80 p-4 md:p-6 text-left opacity-0 transition-opacity duration-300 group-focus-visible:opacity-100 md:group-hover:opacity-100">
-          <div>
-            <p className="font-sans font-bold text-sage text-xs tracking-[0.2em] uppercase mb-1">Tap to explore</p>
-            <h3 className="font-display text-cream text-2xl md:text-4xl uppercase tracking-tighter leading-none">
-              {product.name}
-            </h3>
-          </div>
-        </div>
+        {/* Shade for the name, and the forest wash that rises on hover and keyboard
+            focus. Every state of the card lives in globals.css (.album-open) */}
+        <span aria-hidden="true" className="album-shade pointer-events-none absolute inset-x-0 bottom-0 h-3/5" />
+        <span aria-hidden="true" className="album-wash pointer-events-none absolute inset-0" />
+
+        <span className="absolute inset-0 flex items-end gap-4 p-4 sm:p-6">
+          <span className="min-w-0 flex-1">
+            <span className="album-title block">
+              <span className="mb-1.5 block text-[10px] font-medium uppercase leading-none tracking-[0.18em] sm:mb-2 sm:text-[11px]">
+                Handmade rug
+              </span>
+              <span className="block font-display text-2xl uppercase leading-none tracking-tighter max-[359px]:text-xl md:text-4xl">
+                {product.name}
+              </span>
+            </span>
+            {/* Phone cards are too narrow for these; the arrow alone says the card opens */}
+            <span className="album-reveal mt-1 hidden text-balance text-sm leading-5 sm:block">
+              The design, and the rug at home.
+            </span>
+            <span className="album-reveal mt-2 hidden items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase leading-4 tracking-[0.14em] sm:flex">
+              Explore collection
+              <span className="album-line h-px flex-1 bg-cream/70" />
+            </span>
+          </span>
+          {/* Bottom right beside the words; on phones the name needs that width, so top right */}
+          <span className="album-arrow flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-forest max-sm:absolute max-sm:right-3 max-sm:top-3 sm:size-12">
+            <ArrowUpRight className="size-4 sm:size-5" strokeWidth={1.5} aria-hidden="true" />
+          </span>
+        </span>
       </button>
     </div>
   )
@@ -259,10 +287,14 @@ export default function InfiniteCarousel({ products = [] }: InfiniteCarouselProp
         })}
       </div>
 
-      {/* Hint text */}
-      <p className="text-center font-sans font-bold text-forest/75 text-xs tracking-widest uppercase mt-8 sm:mt-10 px-4">
-        Hold to pause · Tap to explore
-      </p>
+      <div className="mt-8 flex justify-center px-6 sm:mt-10">
+        <Link
+          href="/real-homes"
+          className="inline-flex min-h-12 items-center rounded-full bg-forest px-8 font-sans text-xs font-bold uppercase tracking-[0.2em] text-cream transition-colors duration-300 hover:bg-sage hover:text-forest"
+        >
+          See all featured homes
+        </Link>
+      </div>
 
       {/* Modal */}
       <ProductModal product={selected} onClose={() => setSelected(null)} />

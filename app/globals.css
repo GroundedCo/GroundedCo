@@ -421,6 +421,92 @@
   }
 }
 
+/* A card at rest is the photograph, its name and just enough shade to read it by.
+   On hover or keyboard focus one move runs through it, on one curve: the photo
+   eases in, a forest wash rises, the name lifts and the rest appears beneath it.
+   Where nothing can hover, the words and the arrow are simply there. */
+.album-open {
+  --album-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Near-black rather than forest: it reads as the photo's own shadow, not a tint */
+.album-shade {
+  background: linear-gradient(to top, rgb(0 22 14 / 0.64), rgb(0 22 14 / 0.56) 50%, rgb(0 22 14 / 0.2) 80%, transparent);
+}
+
+.album-title {
+  text-shadow: 0 0 14px rgb(0 22 14 / 0.5);
+}
+
+.album-photo {
+  transition: transform 650ms var(--album-ease);
+}
+
+.album-wash {
+  background: linear-gradient(to top, rgb(1 71 46 / 0.86), rgb(1 71 46 / 0.6) 30%, rgb(1 71 46 / 0.3) 60%, rgb(1 71 46 / 0.1));
+  opacity: 0;
+  transform: translateY(24%);
+  transition:
+    opacity 600ms var(--album-ease),
+    transform 600ms var(--album-ease);
+}
+
+.album-title,
+.album-reveal,
+.album-line,
+.album-arrow,
+.album-arrow svg {
+  transition:
+    opacity 450ms var(--album-ease),
+    transform 450ms var(--album-ease);
+}
+
+.album-line {
+  transform-origin: left;
+}
+
+@media (hover: hover) {
+  .album-open:not(:hover, :focus-visible) {
+    .album-reveal,
+    .album-arrow {
+      opacity: 0;
+    }
+
+    .album-reveal {
+      transform: translateY(8px);
+    }
+
+    .album-line {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* A tap leaves :hover stuck on a touch screen, so only a real pointer counts */
+@media (hover: hover) {
+  .album-open:hover {
+    .album-photo { transform: scale(1.04); }
+    .album-wash { opacity: 1; transform: none; }
+    .album-title { transform: translateY(-8px); }
+    .album-arrow svg { transform: translate(3px, -3px); }
+  }
+}
+
+.album-open:focus-visible {
+  .album-photo { transform: scale(1.04); }
+  .album-wash { opacity: 1; transform: none; }
+  .album-title { transform: translateY(-8px); }
+  .album-arrow svg { transform: translate(3px, -3px); }
+}
+
+/* Less motion: the same states, faded in and out with nothing moving */
+@media (prefers-reduced-motion: reduce) {
+  .album-open :is(.album-photo, .album-wash, .album-title, .album-reveal, .album-line, .album-arrow, .album-arrow svg) {
+    transform: none !important;
+    transition: opacity 200ms ease-out;
+  }
+}
+
 /* ─── Art & The Artist ──────────────────────────────── */
 /* On short screens the scroll hint steps aside, where it would sit on the buttons */
 @media (max-height: 700px), (min-width: 768px) and (max-height: 960px) {
