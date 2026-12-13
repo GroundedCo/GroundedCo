@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T22:37:22.796Z",
+  "title": "Design System: Grounded",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Loom Forest",
+        "canonical": "#01472e",
+        "oklch": "oklch(35.2% 0.077 161.6)",
+        "tonalRamp": [
+          "#040e08",
+          "#142c21",
+          "#284e3c",
+          "#3d7359",
+          "#64967d",
+          "#93b8a4",
+          "#bfd8ca",
+          "#e3f3ea"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Meadow Sage",
+        "canonical": "#ccd5ae",
+        "oklch": "oklch(85.6% 0.053 118.1)",
+        "tonalRamp": [
+          "#0b0c06",
+          "#25281a",
+          "#434831",
+          "#636a4a",
+          "#868d6e",
+          "#acb199",
+          "#cfd3c3",
+          "#edf0e5"
+        ]
+      },
+      "maroon": {
+        "role": "secondary",
+        "displayName": "Dyed Maroon",
+        "canonical": "#800000",
+        "oklch": "oklch(37.7% 0.155 29.2)",
+        "tonalRamp": [
+          "#1a0403",
+          "#44140f",
+          "#752820",
+          "#a93e32",
+          "#cd6759",
+          "#e6968a",
+          "#fac1b8",
+          "#ffe5de"
+        ]
+      },
+      "moss": {
+        "role": "tertiary",
+        "displayName": "Moss",
+        "canonical": "#a3b18a",
+        "oklch": "oklch(73.9% 0.056 123.8)",
+        "tonalRamp": [
+          "#0a0c06",
+          "#24291a",
+          "#404931",
+          "#606b4a",
+          "#838e6e",
+          "#a9b29a",
+          "#cdd4c3",
+          "#ecf0e5"
+        ]
+      },
+      "muted-earth": {
+        "role": "tertiary",
+        "displayName": "Muted Earth",
+        "canonical": "#7d5a3c",
+        "oklch": "oklch(49.7% 0.064 61.2)",
+        "tonalRamp": [
+          "#110905",
+          "#322316",
+          "#573f2c",
+          "#7f5e43",
+          "#a28268",
+          "#c2a995",
+          "#dfcdbf",
+          "#f8ece3"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Raw Cream",
+        "canonical": "#fefae0",
+        "oklch": "oklch(98.1% 0.034 99.8)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#28271d",
+          "#484537",
+          "#6a6752",
+          "#8d8a76",
+          "#b1af9f",
+          "#d3d1c6",
+          "#f0efe8"
+        ]
+      },
+      "wool-white": {
+        "role": "neutral",
+        "displayName": "Wool White",
+        "canonical": "#f7f3ec",
+        "oklch": "oklch(96.5% 0.010 81.8)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#282624",
+          "#474541",
+          "#696660",
+          "#8c8983",
+          "#b0aea9",
+          "#d2d1ce",
+          "#efeeec"
+        ]
+      },
+      "olive": {
+        "role": "neutral",
+        "displayName": "Pale Olive",
+        "canonical": "#e9edc9",
+        "oklch": "oklch(93.4% 0.047 112.5)",
+        "tonalRamp": [
+          "#0b0c06",
+          "#26281a",
+          "#454732",
+          "#66694c",
+          "#898c70",
+          "#aeb09b",
+          "#d1d3c3",
+          "#eeefe6"
+        ]
+      },
+      "deep-obsidian": {
+        "role": "neutral",
+        "displayName": "Deep Obsidian",
+        "canonical": "#1a1714",
+        "oklch": "oklch(20.7% 0.008 67.4)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#282625",
+          "#474442",
+          "#696562",
+          "#8c8885",
+          "#b0adab",
+          "#d2d0cf",
+          "#efeeed"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Anton uppercase, tight tracking: page titles, hero question/answer, One of 1."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Anton uppercase: section and step titles, wordmark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Hind Siliguri at forest/70, line-height 1.8, max ~65ch: story and description copy."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Fields, product meta, captions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Bold tracked uppercase micro-labels: buttons, nav, eyebrows, footer."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dock-lift",
+        "value": "0 20px 50px -15px rgba(1,71,46,0.6)",
+        "purpose": "Floating site dock (desktop)."
+      },
+      {
+        "name": "dock-lift-mobile",
+        "value": "0 14px 34px -14px rgba(1,71,46,0.7)",
+        "purpose": "Floating site dock (mobile)."
+      },
+      {
+        "name": "ambient-2xl",
+        "value": "0 25px 50px -12px rgba(1,71,46,0.2)",
+        "purpose": "Modals and large raised panels."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hero entrances (hero-fade-up, 1.2s)."
+      },
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Section fade-in (0.6s, 24px rise)."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+        "purpose": "Spring-in for small pops (0.6s)."
+      },
+      {
+        "name": "ease-thread",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Thread stepper progress draw (0.7s)."
+      },
+      {
+        "name": "duration-hover",
+        "value": "300ms",
+        "purpose": "Button fill inversion and link colour changes."
+      },
+      {
+        "name": "dock-spring",
+        "value": "spring(stiffness 380, damping 32)",
+        "purpose": "Active marker slide in the mobile dock."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Forest pill CTA that inverts to sage on hover. Add to cart, send enquiry, pay.",
+      "html": "<button class=\"ds-btn-primary\">Send to Grounded</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; background: var(--color-forest, #01472e); color: var(--color-cream, #fefae0); padding: 16px 32px; border: none; border-radius: 2.5rem; cursor: pointer; transition: background-color 300ms, color 300ms; } .ds-btn-primary:hover { background: var(--color-sage, #ccd5ae); color: var(--color-forest, #01472e); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-forest, #01472e); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-cream, #fefae0); }"
+    },
+    {
+      "name": "Disabled Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sold-out / unavailable state.",
+      "html": "<button class=\"ds-btn-disabled\" disabled>Sold out</button>",
+      "css": ".ds-btn-disabled { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; background: rgba(1,71,46,0.1); color: rgba(1,71,46,0.75); padding: 16px 32px; border: none; border-radius: 2.5rem; cursor: not-allowed; }"
+    },
+    {
+      "name": "Quiet Icon Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Circular close / inline action.",
+      "html": "<button class=\"ds-btn-quiet\" aria-label=\"Close\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button>",
+      "css": ".ds-btn-quiet { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 9999px; background: rgba(1,71,46,0.05); color: rgba(1,71,46,0.5); cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-btn-quiet:hover { background: rgba(1,71,46,0.1); color: #01472e; } .ds-btn-quiet:focus-visible { outline: 2px solid var(--color-forest, #01472e); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-cream, #fefae0); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Checkout and enquiry fields.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">City</span><input class=\"ds-input\" placeholder=\"Kozhikode\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; } .ds-field-label { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; font-size: 11px; color: rgba(1,71,46,0.75); } .ds-input { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 14px; color: #01472e; background: rgba(254,250,224,0.6); border: 1px solid rgba(1,71,46,0.2); border-radius: 0.875rem; padding: 12px 16px; transition: border-color 200ms; } .ds-input::placeholder { color: rgba(1,71,46,0.3); } .ds-input:focus { outline: none; border-color: #01472e; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Status / availability tag; maroon badge for New.",
+      "html": "<span class=\"ds-chip\">One of 1</span> <span class=\"ds-chip ds-chip--light\">In stock</span> <span class=\"ds-badge\">New</span>",
+      "css": ".ds-chip { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; display: inline-block; background: rgba(1,71,46,0.8); color: #fefae0; padding: 8px 16px; border-radius: 9999px; } .ds-chip--light { background: rgba(1,71,46,0.1); color: #01472e; padding: 2px 10px; } .ds-badge { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; background: #800000; color: #fefae0; padding: 2px 6px; border-radius: 9999px; }"
+    },
+    {
+      "name": "Site Dock",
+      "kind": "nav",
+      "refersTo": "dock",
+      "description": "Floating forest pill navigation; sage marks the active item.",
+      "html": "<nav class=\"ds-dock\" aria-label=\"Site\"><a class=\"ds-dock-item is-active\" href=\"#\">Home</a><a class=\"ds-dock-item\" href=\"#\">Studio</a><a class=\"ds-dock-item\" href=\"#\">Consult</a></nav>",
+      "css": ".ds-dock { display: inline-flex; gap: 4px; padding: 4px; border-radius: 9999px; background: rgba(1,71,46,0.9); border: 1px solid rgba(254,250,224,0.15); box-shadow: 0 14px 34px -14px rgba(1,71,46,0.7); backdrop-filter: blur(12px); } .ds-dock-item { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 9999px; color: rgba(254,250,224,0.85); text-decoration: none; transition: background-color 200ms, color 200ms; } .ds-dock-item:hover { color: #fefae0; } .ds-dock-item.is-active { background: #ccd5ae; color: #01472e; } .ds-dock-item:focus-visible { outline: 2px solid #ccd5ae; outline-offset: 2px; }"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "card-modal",
+      "description": "Cream panel with Anton title, tracked label meta and a full-width CTA.",
+      "html": "<article class=\"ds-card\"><p class=\"ds-card-eyebrow\">Hand-knotted · Wool</p><h3 class=\"ds-card-title\">Nilam</h3><p class=\"ds-card-body\">Handmade in India from natural fibres.</p><button class=\"ds-card-cta\">Add to cart</button></article>",
+      "css": ".ds-card { background: #fefae0; color: #01472e; border: 1px solid rgba(1,71,46,0.1); border-radius: 1.375rem; padding: 32px; max-width: 320px; } .ds-card-eyebrow { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(1,71,46,0.75); margin: 0 0 12px; } .ds-card-title { font-family: var(--font-anton), Anton, sans-serif; font-weight: 400; font-size: 2.25rem; line-height: 1; letter-spacing: -0.05em; text-transform: uppercase; margin: 0 0 12px; } .ds-card-body { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 15px; line-height: 1.8; color: rgba(1,71,46,0.7); margin: 0 0 24px; } .ds-card-cta { font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; width: 100%; background: #01472e; color: #fefae0; padding: 16px 32px; border: none; border-radius: 2.5rem; cursor: pointer; transition: background-color 300ms, color 300ms; } .ds-card-cta:hover { background: #ccd5ae; color: #01472e; }"
+    },
+    {
+      "name": "Thread Stepper",
+      "kind": "custom",
+      "refersTo": "thread-stepper",
+      "description": "Signature progress: yarn beads on a forest thread.",
+      "html": "<ol class=\"ds-thr\"><li class=\"ds-thr-step done\"><span class=\"ds-bead\">✓</span><span class=\"ds-thr-title\">Choose</span></li><li class=\"ds-thr-step current\"><span class=\"ds-bead\">2</span><span class=\"ds-thr-title\">Colour</span></li><li class=\"ds-thr-step\"><span class=\"ds-bead\">3</span><span class=\"ds-thr-title\">Send</span></li></ol>",
+      "css": ".ds-thr { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 0; padding: 0; position: relative; } .ds-thr::before { content: ''; position: absolute; top: 21px; left: 16.6%; right: 16.6%; height: 2px; background: linear-gradient(90deg, #01472e 50%, rgba(1,71,46,0.12) 50%); } .ds-thr-step { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; } .ds-bead { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 9999px; border: 2px solid rgba(1,71,46,0.2); background: #fefae0; color: rgba(1,71,46,0.4); font-family: var(--font-sans), 'Hind Siliguri', sans-serif; font-weight: 700; font-size: 14px; } .ds-thr-step.current .ds-bead { border-color: #01472e; color: #01472e; box-shadow: 0 0 0 6px rgba(163,177,138,0.35); } .ds-thr-step.done .ds-bead { background: #01472e; border-color: #01472e; color: #fefae0; } .ds-thr-title { font-family: var(--font-anton), Anton, sans-serif; font-size: 1.5rem; line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; color: rgba(1,71,46,0.55); } .ds-thr-step.current .ds-thr-title { color: #01472e; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Heritage Atelier",
+    "overview": "Grounded looks like a maker's studio with the door open: cream walls, forest-green ink, and the rug always the brightest thing in the room. Headlines are set in condensed, all-caps Anton and arrive with weight, like a label stencilled on a bale of wool; everything around them is calm, generous, and set in a warm humanist sans. Craft and choice share the floor — the same restraint carries the heritage story on the storefront and the colour-your-own tools in the Studio.\n\nDensity is low on customer surfaces (one idea per screen, long breathing margins) and higher, but still in the same ink, on the admin workbench. Warmth comes from the cream ground, a faint film-grain noise over every page, and thread-and-yarn motifs (the thread stepper, the swinging rug charm) rather than from gradients or glow. Components are soft and tactile: pill-shaped like wound yarn, flat at rest, lifted only when they truly float.",
+    "keyCharacteristics": [
+      "Cream ground, forest ink; colour lives in photography and the rugs themselves.",
+      "Anton, uppercase, tight tracking for display; Hind Siliguri for everything you read.",
+      "Wide-tracked, bold, uppercase micro-labels as the system's connective voice.",
+      "Pill buttons that invert to sage on hover.",
+      "Flat surfaces; forest-tinted shadows only on floating layers.",
+      "Thread, yarn and loom motifs as signature details, never as wallpaper."
+    ],
+    "rules": [
+      {
+        "name": "The Forest Ink Rule",
+        "body": "Text and strokes are forest at varying opacity (100 / 75 / 70 / 30 / 20 / 10), not new greys. Secondary text is `forest/75`, not a neutral grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rug Is the Colour Rule",
+        "body": "UI stays within cream, forest and sage; saturated colour belongs to product photography, Studio yarn swatches and the rug charm.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rare Maroon Rule",
+        "body": "Maroon appears only as a small badge or a single accent mark per view.",
+        "section": "colors"
+      },
+      {
+        "name": "The Caps Have Two Voices Rule",
+        "body": "Uppercase is either Anton (display, tight) or a bold label (tracked 0.18–0.25em). Never set body copy or Hind Siliguri at display sizes in caps.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Display Face Rule",
+        "body": "Only Anton is used for display; no second headline font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Floaters Cast Shadows Rule",
+        "body": "If it does not sit above scrolling content (dock, modal, popover), it has no shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set text in forest at stepped opacities (100 / 75 / 70) on cream, and cream on forest.",
+      "Do use Anton, uppercase with tight tracking, for every display moment, and bold 12px labels tracked 0.2em for UI captions.",
+      "Do make primary actions forest pills that turn sage on hover.",
+      "Do keep touch targets at 44px minimum and keep the global forest focus ring visible.",
+      "Do give every looping or entrance animation a reduced-motion state that shows the final content.",
+      "Do let product photography and the rugs supply saturated colour."
+    ],
+    "donts": [
+      "Don't introduce neutral greys, pure black, or pure white surfaces; use the forest-opacity ladder and cream/wool-white.",
+      "Don't use shadcn's default neutral tokens (`bg-background`, `text-muted-foreground`, `bg-primary`) on customer surfaces; they are greyscale placeholders, not the brand.",
+      "Don't put shadows on flat, in-flow content.",
+      "Don't use maroon as a fill for buttons or sections.",
+      "Don't add a second display typeface or render body copy in Geist."
+    ]
+  }
+}
