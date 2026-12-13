@@ -38,6 +38,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#01472e',
+  // Draw behind the phone's gesture bar, so no strip of page colour is left under it
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({

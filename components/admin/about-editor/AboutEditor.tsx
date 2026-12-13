@@ -93,7 +93,7 @@ function MarkBar({ field, value, letters, onMark }: {
       aria-label="Highlight the selected words"
       onPointerDown={holdSelection}
       onMouseDown={holdSelection}
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-1 gap-y-1 rounded-3xl bg-forest px-3 py-2 text-cream sm:bottom-5"
+      className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-50 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-1 gap-y-1 rounded-3xl bg-forest px-3 py-2 text-cream sm:bottom-5"
     >
       <p className="px-2 py-1 font-sans text-sm text-cream/90" aria-live="polite">
         {from !== to ? 'Highlight these words:' : touched ? `Here, ${MARKS.find((m) => m.mark === touched.mark)?.does}.` : 'Select words to highlight them.'}
