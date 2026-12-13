@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
+import LooseThread from '@/components/LooseThread'
 import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
@@ -42,13 +43,14 @@ export default async function OrderConfirmationPage({
   ].filter(Boolean) : []
 
   return (
-    <main className="min-h-screen bg-wool-white flex flex-col">
+    <main className="min-h-screen overflow-x-clip bg-wool-white flex flex-col">
       <PageBar label="Back to Collection" direct />
 
       <div className="flex-1 max-w-lg mx-auto px-6 py-16 w-full">
         {/* Animated checkmark */}
         <div className="flex justify-center mb-10">
           <div className="relative w-24 h-24">
+            <LooseThread shape="arrive" onLoad className="absolute top-1/2 right-full h-50 w-150 max-w-none -translate-y-1/2" />
             <svg viewBox="0 0 100 100" className="w-24 h-24">
               <circle
                 cx="50" cy="50" r="46"

@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 
 import { FALLBACK_COLORS, type StudioTemplate } from '@/lib/studio/shared'
 import { convertDrawing, parseTemplate, serializeTemplate } from '@/lib/studio/template'
 import { createClient } from '@/lib/supabase/client'
 
-import { buttonClass, ErrorBox, inputClass, labelClass, primaryClass } from './common'
+import { buttonClass, dangerClass, EmptyLoom, headingClass, hintClass, inputClass, labelClass, LoadingRows, panelClass, primaryClass } from '@/components/admin/ui'
+import { ErrorBox } from './common'
 
 interface Converted {
   svg: string
@@ -115,22 +117,22 @@ function UploadForm({ onSaved, onCancel, nextOrder }: { onSaved: () => void; onC
   )
 
   return (
-    <div className="space-y-6 rounded-2xl border border-forest/15 bg-wool-white p-6">
+    <div className={`${panelClass} space-y-6 p-5 sm:p-6`}>
       <div>
-        <h2 className="font-display text-2xl uppercase tracking-tighter text-forest">New pattern</h2>
-        <p className="mt-1 font-sans text-sm text-deep-obsidian/50">
+        <h2 className={headingClass}>New pattern</h2>
+        <p className="mt-2 max-w-[65ch] font-sans text-[15px] leading-relaxed text-forest/80">
           Upload a black-and-white line drawing. Every enclosed area becomes something customers can colour. Clean, closed lines work best.
         </p>
       </div>
 
       <label
-        className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest/20 px-6 py-8 text-center transition-colors hover:border-sage"
+        className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest/35 px-6 py-10 text-center transition-colors hover:border-forest hover:bg-olive/50 focus-within:border-forest"
         onDragOver={e => e.preventDefault()}
         onDrop={e => { e.preventDefault(); pick(e.dataTransfer.files?.[0]) }}
       >
-        <span className="font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest/60">{file ? file.name : 'Drop a drawing or click to choose'}</span>
-        <span className="font-sans text-xs text-forest/35">JPG, PNG, WebP or SVG · up to 15 MB</span>
-        <input type="file" accept={ACCEPT} className="hidden" onChange={e => pick(e.target.files?.[0])} />
+        <span className="font-sans text-[15px] font-semibold text-forest">{file ? file.name : 'Drop a drawing or click to choose'}</span>
+        <span className="font-sans text-[13px] text-forest/75">JPG, PNG, WebP or SVG · up to 15 MB</span>
+        <input type="file" accept={ACCEPT} className="sr-only" onChange={e => pick(e.target.files?.[0])} />
       </label>
 
       {file && (
@@ -139,17 +141,17 @@ function UploadForm({ onSaved, onCancel, nextOrder }: { onSaved: () => void; onC
             <div>
               <label className={labelClass} htmlFor="tpl-threshold">Line darkness · {threshold}</label>
               <input id="tpl-threshold" type="range" min={80} max={235} value={threshold} onChange={e => setThreshold(Number(e.target.value))} className="w-full accent-forest" />
-              <p className="mt-1 font-sans text-[11px] text-deep-obsidian/40">Raise it for faint or grey lines.</p>
+              <p className={hintClass}>Raise it for faint or grey lines.</p>
             </div>
             <div>
               <label className={labelClass} htmlFor="tpl-gaps">Close gaps · {closeGaps}px</label>
               <input id="tpl-gaps" type="range" min={0} max={4} value={closeGaps} onChange={e => setCloseGaps(Number(e.target.value))} className="w-full accent-forest" />
-              <p className="mt-1 font-sans text-[11px] text-deep-obsidian/40">Thickens lines so broken outlines close.</p>
+              <p className={hintClass}>Thickens lines so broken outlines close.</p>
             </div>
             <div>
               <label className={labelClass} htmlFor="tpl-detail">Ignore tiny areas · {detail}</label>
               <input id="tpl-detail" type="range" min={1} max={30} value={detail} onChange={e => setDetail(Number(e.target.value))} className="w-full accent-forest" />
-              <p className="mt-1 font-sans text-[11px] text-deep-obsidian/40">Merges specks into the lines.</p>
+              <p className={hintClass}>Merges specks into the lines.</p>
             </div>
           </div>
           <button type="button" onClick={() => convert(file)} disabled={working} className={buttonClass}>
@@ -162,20 +164,20 @@ function UploadForm({ onSaved, onCancel, nextOrder }: { onSaved: () => void; onC
               { title: 'Studio pattern', url: converted?.previewUrl },
               { title: 'Areas found', url: checkUrl },
             ].map(p => (
-              <figure key={p.title} className="rounded-2xl border border-forest/10 bg-cream p-3">
+              <figure key={p.title} className="rounded-xl bg-wool-white p-3">
                 <div className="flex aspect-[3/4] items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.url && !working ? <img src={p.url} alt={p.title} className="max-h-full max-w-full object-contain" />
                     : <div className="h-6 w-6 animate-spin rounded-full border-2 border-sage border-t-forest" />}
                 </div>
-                <figcaption className="mt-2 text-center font-sans text-[10px] font-bold uppercase tracking-[0.15em] text-forest/45">{p.title}</figcaption>
+                <figcaption className="mt-2 text-center font-sans text-sm font-semibold text-forest">{p.title}</figcaption>
               </figure>
             ))}
           </div>
           {converted && (
-            <p className="font-sans text-sm text-deep-obsidian/60">
+            <p className="font-sans text-[15px] text-forest">
               <strong className="text-forest">{converted.regionCount}</strong> colourable areas.{' '}
-              {warning && <span className="text-amber-700">{warning}</span>}
+              {warning && <span className="font-semibold text-maroon">{warning}</span>}
             </p>
           )}
 
@@ -261,8 +263,8 @@ export default function TemplatesPanel() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-sans text-sm text-forest/50">Patterns appear in the studio in this order.</p>
-        {!adding && <button type="button" onClick={() => setAdding(true)} className={primaryClass}>+ Add pattern</button>}
+        <p className="font-sans text-[15px] text-forest/80">Patterns appear in the studio in this order.</p>
+        {!adding && <button type="button" onClick={() => setAdding(true)} className={primaryClass}><Plus className="size-4" strokeWidth={2} aria-hidden="true" />Add pattern</button>}
       </div>
 
       <ErrorBox message={error} />
@@ -276,21 +278,20 @@ export default function TemplatesPanel() {
       )}
 
       {loading ? (
-        <div className="py-16 text-center font-sans text-sm text-deep-obsidian/30">Loading patterns…</div>
+        <LoadingRows label="Loading patterns" />
       ) : templates.length === 0 ? (
-        <div className="rounded-2xl border border-forest/10 bg-cream py-16 text-center font-sans text-sm text-deep-obsidian/30">
-          No patterns yet. The studio is showing its four built-in patterns.
-        </div>
+        <EmptyLoom title="No patterns of your own yet">The Studio is showing its four built-in patterns. Add one and it takes over.</EmptyLoom>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
           {templates.map((t, i) => (
-            <div key={t.id} className={`flex flex-col rounded-2xl border border-forest/10 bg-cream p-4 ${t.is_active ? '' : 'opacity-50'}`}>
-              <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-olive/50 p-3">
+            <div key={t.id} className={`${panelClass} flex flex-col overflow-hidden`}>
+              <div className="relative flex aspect-[4/3] items-center justify-center bg-wool-white p-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.svg_url} alt="" className="max-h-full max-w-full object-contain" loading="lazy" />
+                <img src={t.svg_url} alt="" className={`max-h-full max-w-full object-contain ${t.is_active ? '' : 'opacity-40'}`} loading="lazy" />
+                {!t.is_active && <span className="absolute left-3 top-3 rounded-full bg-cream px-3 py-1 font-sans text-[13px] font-semibold text-forest">Hidden from the Studio</span>}
               </div>
               {editing?.id === t.id ? (
-                <div className="mt-3 space-y-2">
+                <div className="space-y-2 p-4 pb-0 sm:p-5 sm:pb-0">
                   <input value={editing.name} maxLength={80} onChange={e => setEditing({ ...editing, name: e.target.value })} className={inputClass} aria-label="Pattern name" />
                   <input value={editing.description} maxLength={300} onChange={e => setEditing({ ...editing, description: e.target.value })} className={inputClass} aria-label="Description" />
                   <div className="flex gap-2">
@@ -306,18 +307,18 @@ export default function TemplatesPanel() {
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 flex-1">
-                  <p className="font-display text-xl uppercase tracking-tighter text-forest">{t.name}</p>
-                  <p className="font-sans text-xs text-deep-obsidian/50">{t.description || 'No description'}</p>
-                  <p className="mt-1 font-sans text-[11px] text-deep-obsidian/35">{t.region_count} areas</p>
+                <div className="flex-1 px-4 pt-4 font-sans text-forest sm:px-5">
+                  <p className="text-lg font-semibold leading-snug">{t.name}</p>
+                  <p className="text-[15px] leading-snug text-forest/80">{t.description || 'No description'}</p>
+                  <p className="mt-1 text-sm text-forest/75">{t.region_count} areas to colour</p>
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className={buttonClass} aria-label={`Move ${t.name} earlier`}>←</button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === templates.length - 1} className={buttonClass} aria-label={`Move ${t.name} later`}>→</button>
+              <div className="flex flex-wrap gap-2 p-4 sm:p-5">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className={`${buttonClass} !px-3`} aria-label={`Move ${t.name} earlier`}><ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === templates.length - 1} className={`${buttonClass} !px-3`} aria-label={`Move ${t.name} later`}><ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
                 <button type="button" onClick={() => update(t.id, { is_active: !t.is_active })} className={buttonClass}>{t.is_active ? 'Hide' : 'Show'}</button>
                 <button type="button" onClick={() => setEditing({ id: t.id, name: t.name, description: t.description ?? '' })} className={buttonClass}>Edit</button>
-                <button type="button" onClick={() => remove(t)} className={`${buttonClass} hover:!bg-red-600`}>Delete</button>
+                <button type="button" onClick={() => remove(t)} className={dangerClass}>Delete</button>
               </div>
             </div>
           ))}

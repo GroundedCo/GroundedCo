@@ -5,7 +5,7 @@ import TryItOutSection  from '@/components/TryItOutSection'
 import SubFooter        from '@/components/SubFooter'
 import SiteDock         from '@/components/SiteDock'
 import JsonLd           from '@/components/JsonLd'
-import { getAboutPage } from '@/lib/about-page'
+import { getAboutDoc } from '@/lib/about-page'
 import { pageMetadata, SITE_DESCRIPTION, SITE_JSON_LD, SITE_TITLE } from '@/lib/seo'
 import {
   getCarouselProducts,
@@ -25,7 +25,7 @@ export default async function Home() {
   let carouselProducts: CarouselProduct[] = FALLBACK_CAROUSEL
   let featuredProducts: FeaturedProduct[] = FALLBACK_FEATURED
 
-  const about = getAboutPage() // never throws; falls back to the stand-in artwork
+  const about = getAboutDoc() // never throws; falls back to the stand-in artwork
 
   try {
     const [carousel, featured] = await Promise.all([
@@ -48,7 +48,7 @@ export default async function Home() {
       <SiteDock />
       <HeroSection />
       <InfiniteCarousel products={carouselProducts} />
-      <StorySection rootsImage={(await about).image_url} />
+      <StorySection rootsImage={(await about).banner} />
       <TryItOutSection products={featuredProducts} />
       <SubFooter />
     </main>

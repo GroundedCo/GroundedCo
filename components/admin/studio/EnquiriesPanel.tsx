@@ -1,12 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Download, Mail, MessageCircle, Phone } from 'lucide-react'
 
 import { materialLabel, RUG_SHAPE_NAMES, SUBMISSION_STATUSES, type RugShape, type SubmissionStatus } from '@/lib/studio/shared'
 import { designMarkup, downloadBlob, loadTemplate } from '@/lib/studio/template'
 import { createClient } from '@/lib/supabase/client'
 
-import { buttonClass, ErrorBox, inputClass, labelClass, primaryClass } from './common'
+import {
+  buttonClass, Drawer, EmptyLoom, hintClass, inputClass, labelClass, LoadingRows, panelClass, Part, primaryClass,
+  RefreshButton, SearchField, StatusStrip, StatusTag, type Tone,
+} from '@/components/admin/ui'
+import { ErrorBox } from './common'
 
 interface DesignColor { hex: string; name: string; c: number | null; m: number | null; y: number | null; k: number | null; yarn_code: string | null }
 interface Submission {
@@ -38,14 +43,14 @@ interface Submission {
   created_at: string
 }
 
-const STATUS_COLOR: Record<SubmissionStatus, string> = {
-  new: 'bg-amber-100 text-amber-700',
-  reviewing: 'bg-blue-100 text-blue-700',
-  feasible: 'bg-teal-100 text-teal-700',
-  quoted: 'bg-purple-100 text-purple-700',
-  not_feasible: 'bg-red-100 text-red-700',
-  commissioned: 'bg-green-100 text-green-700',
-  closed: 'bg-gray-100 text-gray-600',
+const STATUS_TONE: Record<SubmissionStatus, Tone> = {
+  new: 'waiting',
+  reviewing: 'talking',
+  feasible: 'able',
+  quoted: 'warm',
+  not_feasible: 'lost',
+  commissioned: 'done',
+  closed: 'quiet',
 }
 const STATUS_KEYS = Object.keys(SUBMISSION_STATUSES) as SubmissionStatus[]
 
@@ -101,14 +106,6 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
     return () => { active = false }
   }, [photoPath, supabase])
 
-  useEffect(() => {
-    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', close)
-    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', close) }
-  }, [onClose])
-
   async function save(patch: Partial<Submission>) {
     setSaving(true)
     setError('')
@@ -139,141 +136,116 @@ function Detail({ submission, onChange, onClose }: { submission: Submission; onC
   const subject = `Your Grounded Studio design — ${submission.template_name}`
 
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-labelledby="studio-detail-title">
-      <button type="button" aria-label="Close" onClick={onClose} className="flex-1 bg-black/45" />
-      <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-wool-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-deep-obsidian/10 bg-wool-white px-6 py-5">
-          <div>
-            <p className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/45">{submission.template_name}</p>
-            <h2 id="studio-detail-title" className="mt-1 font-display text-3xl uppercase tracking-tighter text-deep-obsidian">{submission.name}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full text-deep-obsidian/40 hover:bg-deep-obsidian/5">✕</button>
-        </div>
-
-        <div className="flex-1 space-y-6 px-6 py-6">
-          <div className="flex justify-center rounded-2xl bg-olive/50 p-5">
-            {submission.preview_path ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              previewUrl ? <img src={previewUrl} alt="Customer design" className="max-h-96 w-auto drop-shadow-xl" /> : <div className="h-40" />
-            ) : (
-              <p className="py-10 font-sans text-sm text-deep-obsidian/40">No preview image was saved.</p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={downloadDesign} className={buttonClass}>↓ Design SVG</button>
-            {previewUrl && <a href={previewUrl} target="_blank" rel="noreferrer" className={buttonClass}>Open image ↗</a>}
-          </div>
-
-          {submission.design.source === 'photo' && (
-            <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-              <p className={labelClass}>Customer&rsquo;s rug photo</p>
-              <p className="mb-3 font-sans text-xs text-deep-obsidian/50">The design above was traced from this photo in the customer&rsquo;s browser.</p>
-              <p className="mb-3 font-sans text-sm text-deep-obsidian">
-                Rug shape: <strong>{RUG_SHAPE_NAMES[submission.design.shape ?? 'rect'] ?? RUG_SHAPE_NAMES.rect}</strong>
-              </p>
-              {photoPath ? (
-                photoUrl ? (
-                  <a href={photoUrl} target="_blank" rel="noreferrer" className="block">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photoUrl} alt="The customer's rug photo" className="max-h-72 w-auto rounded-xl" />
-                  </a>
-                ) : <div className="h-40" />
-              ) : (
-                <p className="font-sans text-sm text-deep-obsidian/40">The photo wasn&rsquo;t saved with this enquiry.</p>
-              )}
-            </div>
+    <Drawer section="studio" title={submission.name} sub={`${submission.template_name}, sent ${formatDate(submission.created_at)}`} onClose={onClose}>
+      <div className="py-5">
+        <div className="flex justify-center rounded-xl bg-olive p-6">
+          {submission.preview_path ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            previewUrl ? <img src={previewUrl} alt="Customer design" className="max-h-96 w-auto drop-shadow-xl" /> : <div className="cloth-loading h-40 w-28" />
+          ) : (
+            <p className="py-10 font-sans text-[15px] text-forest/80">No picture was saved with this design.</p>
           )}
-
-          <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-forest/10 bg-cream p-5 font-sans text-sm">
-            <div><dt className={labelClass}>Size</dt><dd className="text-deep-obsidian">{submission.size}</dd></div>
-            <div><dt className={labelClass}>Material</dt><dd className="text-deep-obsidian">{materialLabel(submission.material)}</dd></div>
-            <div className="col-span-2"><dt className={labelClass}>Submitted</dt><dd className="text-deep-obsidian">{formatDate(submission.created_at)}</dd></div>
-          </dl>
-
-          <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-            <p className={labelClass}>Colour configuration · {submission.design.colors?.length ?? 0}</p>
-            <ul className="mt-2 space-y-2">
-              {(submission.design.colors ?? []).map(c => (
-                <li key={c.hex} className="flex items-center gap-3 font-sans text-sm">
-                  <span className="h-6 w-6 shrink-0 rounded-full border border-forest/15" style={{ background: c.hex }} />
-                  <span className="flex-1 font-bold text-deep-obsidian">
-                    {c.name}{c.hex === submission.design.outline ? ' (lines)' : ''}
-                    {c.yarn_code && <span className="font-normal text-deep-obsidian/45"> · {c.yarn_code}</span>}
-                  </span>
-                  <span className="font-mono text-[11px] uppercase text-deep-obsidian/45">{c.hex}</span>
-                  {c.c !== null && <span className="text-[11px] tabular-nums text-deep-obsidian/45">C{c.c} M{c.m} Y{c.y} K{c.k}</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-            {submission.project_context && (
-              <>
-                <p className={labelClass}>Project context</p>
-                <p className="mb-4 font-sans text-sm text-deep-obsidian/70">{submission.project_context}</p>
-              </>
-            )}
-            <p className={labelClass}>Customer notes</p>
-            <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-deep-obsidian/70">{submission.notes || 'No notes.'}</p>
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-forest/15 p-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="studio-status" className={labelClass}>Status</label>
-                <select
-                  id="studio-status"
-                  value={submission.status}
-                  disabled={saving}
-                  onChange={e => save({ status: e.target.value as SubmissionStatus })}
-                  className={`${inputClass} font-bold text-forest`}
-                >
-                  {STATUS_KEYS.map(s => <option key={s} value={s}>{SUBMISSION_STATUSES[s]}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="studio-quote" className={labelClass}>Quote (₹)</label>
-                <input id="studio-quote" inputMode="numeric" value={quote} onChange={e => setQuote(e.target.value.replace(/\D/g, ''))} className={inputClass} placeholder="e.g. 48000" />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="studio-notes" className={labelClass}>Internal notes</label>
-              <textarea id="studio-notes" rows={3} maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)} className={inputClass} placeholder="Feasibility, yarn substitutions, weaver…" />
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => save({ quote_amount: quote ? Number(quote) : null, admin_notes: notes.trim() || null })}
-              className={primaryClass}
-            >
-              {saving ? 'Saving…' : 'Save quote & notes'}
-            </button>
-            <ErrorBox message={error} />
-          </div>
-
-          <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-            <p className={labelClass}>Update the customer</p>
-            <p className="mb-3 font-sans text-xs text-deep-obsidian/45">Opens a message pre-filled from the status and quote above. Review it before sending.</p>
-            <div className="flex flex-wrap gap-2">
-              {submission.phone && (
-                <a
-                  href={`https://wa.me/${whatsappNumber(submission.phone)}?text=${encodeURIComponent(message)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonClass}
-                >
-                  WhatsApp ↗
-                </a>
-              )}
-              <a href={`mailto:${submission.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`} className={buttonClass}>Email ↗</a>
-              {submission.phone && <a href={`tel:${submission.phone}`} className={buttonClass}>Call</a>}
-            </div>
-            <p className="mt-3 font-sans text-xs text-deep-obsidian/50">{submission.email}{submission.phone ? ` · ${submission.phone}` : ' · No phone given'}</p>
-          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={downloadDesign} className={buttonClass}><Download className="size-4" strokeWidth={1.75} aria-hidden="true" />Design as SVG</button>
+          {previewUrl && <a href={previewUrl} target="_blank" rel="noreferrer" className={buttonClass}>Open picture</a>}
         </div>
       </div>
-    </div>
+
+      <Part title="What they want">
+        <p className="font-semibold">{submission.size} in {materialLabel(submission.material)}</p>
+        {submission.project_context && <p className="mt-2">{submission.project_context}</p>}
+        <p className="mt-2 whitespace-pre-wrap">{submission.notes || 'They left no notes.'}</p>
+      </Part>
+
+      <Part title={`Yarns, ${submission.design.colors?.length ?? 0} colours`}>
+        <ul className="mt-2 space-y-2">
+          {(submission.design.colors ?? []).map(c => (
+            <li key={c.hex} className="flex items-center gap-3 text-sm">
+              <span className="yarn size-9 shrink-0 rounded-full" style={{ backgroundColor: c.hex }} aria-hidden="true" />
+              <span className="min-w-0 flex-1 text-[15px] font-semibold">
+                {c.name}{c.hex === submission.design.outline ? ' (lines)' : ''}
+                {c.yarn_code && <span className="font-normal text-forest/75"> · {c.yarn_code}</span>}
+              </span>
+              <span className="text-right text-[13px] uppercase leading-snug tabular-nums text-forest/75">
+                {c.hex}
+                {c.c !== null && <span className="block">C{c.c} M{c.m} Y{c.y} K{c.k}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Part>
+
+      {submission.design.source === 'photo' && (
+        <Part title="Photo of their rug">
+          <p>The design was traced from this photo. Shape: <strong>{RUG_SHAPE_NAMES[submission.design.shape ?? 'rect'] ?? RUG_SHAPE_NAMES.rect}</strong></p>
+          {photoPath ? (
+            photoUrl ? (
+              <a href={photoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoUrl} alt="The customer's rug photo" className="max-h-72 w-auto rounded-lg" />
+              </a>
+            ) : <div className="cloth-loading mt-3 h-40 w-56" />
+          ) : (
+            <p className="mt-1 text-forest/80">The photo wasn&rsquo;t saved with this enquiry.</p>
+          )}
+        </Part>
+      )}
+
+      <Part>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="studio-status" className={labelClass}>Status</label>
+            <select
+              id="studio-status"
+              value={submission.status}
+              disabled={saving}
+              onChange={e => save({ status: e.target.value as SubmissionStatus })}
+              className={`${inputClass} !bg-cream font-semibold`}
+            >
+              {STATUS_KEYS.map(s => <option key={s} value={s}>{SUBMISSION_STATUSES[s]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="studio-quote" className={labelClass}>Quote (₹)</label>
+            <input id="studio-quote" inputMode="numeric" value={quote} onChange={e => setQuote(e.target.value.replace(/\D/g, ''))} className={`${inputClass} !bg-cream tabular-nums`} placeholder="48000" />
+          </div>
+        </div>
+        <div className="mt-4">
+          <label htmlFor="studio-notes" className={labelClass}>Team notes</label>
+          <textarea id="studio-notes" rows={3} maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)} className={`${inputClass} resize-y !bg-cream`} placeholder="Feasibility, yarn substitutions, weaver" />
+        </div>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => save({ quote_amount: quote ? Number(quote) : null, admin_notes: notes.trim() || null })}
+          className={`${primaryClass} mt-4`}
+        >
+          {saving ? 'Saving…' : 'Save quote and notes'}
+        </button>
+        <div className="mt-3 empty:hidden"><ErrorBox message={error} /></div>
+      </Part>
+
+      <Part title="Tell the customer">
+        <p className={hintClass}>Opens a message written from the status and quote above. Read it through before you send it.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {submission.phone && (
+            <a
+              href={`https://wa.me/${whatsappNumber(submission.phone)}?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noreferrer"
+              className={primaryClass}
+            >
+              <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              WhatsApp
+            </a>
+          )}
+          <a href={`mailto:${submission.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`} className={buttonClass}><Mail className="size-4" strokeWidth={1.75} aria-hidden="true" />Email</a>
+          {submission.phone && <a href={`tel:${submission.phone}`} className={buttonClass}><Phone className="size-4" strokeWidth={1.75} aria-hidden="true" />Call</a>}
+        </div>
+        <p className="mt-3 break-words text-sm text-forest/80">{submission.email}{submission.phone ? ` · ${submission.phone}` : ' · No phone given'}</p>
+      </Part>
+    </Drawer>
   )
 }
 
@@ -316,80 +288,53 @@ export default function EnquiriesPanel() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-sans text-sm text-forest/50">{rows.length} {rows.length === 1 ? 'design' : 'designs'} received</p>
-        <button type="button" onClick={load} className={buttonClass}>↻ Refresh</button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-        {STATUS_KEYS.map(s => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setFilter(filter === s ? 'all' : s)}
-            className={`rounded-2xl border p-3 text-left transition-all ${filter === s ? 'border-forest bg-forest text-cream' : 'border-forest/10 bg-cream text-forest hover:border-forest/30'}`}
-          >
-            <span className="block font-display text-2xl tracking-tighter">{counts[s] ?? 0}</span>
-            <span className={`block font-sans text-[10px] font-bold uppercase tracking-[0.14em] ${filter === s ? 'text-sage' : 'text-forest/45'}`}>{SUBMISSION_STATUSES[s]}</span>
-          </button>
-        ))}
-      </div>
-
-      <input
-        type="search"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        placeholder="Search by name, email, phone, pattern or notes…"
-        className={inputClass}
+      <StatusStrip
+        label="Filter designs by status"
+        options={STATUS_KEYS.map(key => ({ key, label: SUBMISSION_STATUSES[key], tone: STATUS_TONE[key], count: counts[key] ?? 0 }))}
+        value={filter}
+        onChange={setFilter}
       />
+
+      <div className="flex gap-3">
+        <SearchField value={search} onChange={setSearch} placeholder="Search by name, email, phone, pattern or notes" />
+        <RefreshButton onClick={load} busy={loading} className={buttonClass} />
+      </div>
 
       <ErrorBox message={error} />
 
-      <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
-        {loading ? (
-          <div className="py-16 text-center font-sans text-sm text-deep-obsidian/30">Loading designs…</div>
-        ) : filtered.length === 0 ? (
-          <div className="py-16 text-center font-sans text-sm text-deep-obsidian/30">No designs found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-forest/10">
-                  {['Customer', 'Pattern', 'Size · Material', 'Colours', 'Status', 'Received', ''].map(h => (
-                    <th key={h} className="whitespace-nowrap px-5 py-3 text-left font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest/40">{h}</th>
+      {loading ? (
+        <LoadingRows label="Loading designs" />
+      ) : filtered.length === 0 ? (
+        rows.length === 0
+          ? <EmptyLoom title="No designs yet">When a customer colours a rug in the Studio and sends it for a quote, it arrives here with its yarns.</EmptyLoom>
+          : <EmptyLoom title="Nothing matches">Try another name or pattern, or choose All above.</EmptyLoom>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {filtered.map(r => (
+            <li key={r.id}>
+              <button type="button" onClick={() => setSelected(r)} className={`${panelClass} group flex h-full w-full flex-col overflow-hidden text-left font-sans text-forest transition-colors hover:bg-wool-white`}>
+                {/* The yarns they chose, as a length of cloth */}
+                <span className="flex h-16 w-full" aria-hidden="true">
+                  {(r.design.colors ?? []).slice(0, 10).map(c => (
+                    <span key={c.hex} className="cloth-band flex-1 transition-[flex-grow] duration-300 ease-out first:grow-[2] group-hover:first:grow" style={{ backgroundColor: c.hex }} />
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(r => (
-                  <tr key={r.id} className="border-b border-forest/5 last:border-0 hover:bg-forest/5">
-                    <td className="max-w-56 px-5 py-4">
-                      <p className="truncate font-sans text-sm font-bold text-deep-obsidian">{r.name}</p>
-                      <p className="truncate font-sans text-xs text-deep-obsidian/40">{r.email}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-sm text-deep-obsidian/70">{r.template_name}</td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-sm text-deep-obsidian/70">{r.size} · {materialLabel(r.material)}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex -space-x-1.5">
-                        {(r.design.colors ?? []).slice(0, 8).map(c => (
-                          <span key={c.hex} title={c.name} className="h-5 w-5 rounded-full border-2 border-cream" style={{ background: c.hex }} />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-sans text-xs font-bold ${STATUS_COLOR[r.status]}`}>{SUBMISSION_STATUSES[r.status]}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-xs text-deep-obsidian/40">{formatDate(r.created_at)}</td>
-                    <td className="px-5 py-4">
-                      <button type="button" onClick={() => setSelected(r)} className="font-sans text-xs font-bold text-forest hover:underline">Review</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                </span>
+                <span className="flex w-full flex-1 flex-col p-4 sm:p-5">
+                  <span className="flex flex-wrap items-start justify-between gap-2">
+                    <span className="min-w-0 truncate text-lg font-semibold leading-tight">{r.name}</span>
+                    <StatusTag tone={STATUS_TONE[r.status]}>{SUBMISSION_STATUSES[r.status]}</StatusTag>
+                  </span>
+                  <span className="mt-1.5 text-[15px] leading-snug">{r.template_name}, {r.size}, {materialLabel(r.material)}</span>
+                  <span className="mt-auto flex items-end justify-between gap-3 pt-4 text-[13px] text-forest/75">
+                    {formatDate(r.created_at)}
+                    {r.quote_amount !== null && <span className="font-display text-xl leading-none tracking-tight text-forest">₹{r.quote_amount.toLocaleString('en-IN')}</span>}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {selected && (
         <Detail

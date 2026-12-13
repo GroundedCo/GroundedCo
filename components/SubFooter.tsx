@@ -37,18 +37,10 @@ export default function SubFooter() {
             ))}
           </nav>
 
-          {/* Copyright + Admin */}
-          <div className="flex items-center gap-4">
-            <span className="font-sans font-bold text-forest/75 text-xs tracking-wide">
-              © {year} The Grounded Co. All rights reserved.
-            </span>
-            <a
-              href="/admin/login"
-              className="inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200"
-            >
-              Admin
-            </a>
-          </div>
+          {/* Copyright */}
+          <span className="font-sans font-bold text-forest/75 text-xs tracking-wide">
+            © {year} The Grounded Co. All rights reserved.
+          </span>
         </div>
       </div>
     </footer>

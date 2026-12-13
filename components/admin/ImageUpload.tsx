@@ -1,8 +1,11 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
+import { ImagePlus, LoaderCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { buttonClass, primaryClass } from '@/components/admin/ui'
 import Cropper, { Area } from 'react-easy-crop'
 import getCroppedImg from '@/utils/cropImage'
 
@@ -12,6 +15,9 @@ interface ImageUploadProps {
   folder?: string
   resetAfterUpload?: boolean
   aspect?: number
+  /** Shows only a button with these words, for a photo that is already on the page */
+  trigger?: string
+  triggerLabel?: string
 }
 
 export default function ImageUpload({
@@ -20,6 +26,8 @@ export default function ImageUpload({
   folder = 'products',
   resetAfterUpload = false,
   aspect = 4 / 3,
+  trigger,
+  triggerLabel,
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState(currentUrl || '')
@@ -37,6 +45,7 @@ export default function ImageUpload({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = '' // so the same photo can be chosen again
     if (file) {
       setLoadedFileUrl(URL.createObjectURL(file))
     }
@@ -106,9 +115,16 @@ export default function ImageUpload({
 
   return (
     <>
+      {trigger ? (
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-forest/25 bg-cream px-4 font-sans text-sm font-semibold normal-case tracking-normal text-forest transition-colors hover:bg-sage focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-forest lg:min-h-10">
+          {uploading ? <LoaderCircle className="size-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <ImagePlus className="size-4" strokeWidth={1.75} aria-hidden="true" />}
+          {uploading ? 'Uploading…' : trigger}
+          <input type="file" accept="image/*" aria-label={triggerLabel} disabled={uploading} onChange={handleFileChange} className="sr-only" />
+        </label>
+      ) : (
       <div
-        className={`relative border-2 border-dashed rounded-2xl overflow-hidden transition-colors duration-200 ${
-          dragOver ? 'border-sage bg-sage/10' : 'border-forest/20 hover:border-sage/50'
+        className={`relative border-2 border-dashed rounded-xl overflow-hidden transition-colors duration-200 ${
+          preview && !uploading ? 'border-transparent' : dragOver ? 'border-forest bg-sage/50' : 'border-forest/35 hover:border-forest hover:bg-olive/50 focus-within:border-forest'
         }`}
         style={{ aspectRatio: aspect }}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
@@ -119,41 +135,42 @@ export default function ImageUpload({
           <div className="absolute inset-0">
             <Image
               src={preview}
-              alt="Product preview"
+              alt="Current photo"
               fill
               className="object-cover"
-              sizes="300px"
+              sizes="(max-width: 1024px) 100vw, 480px"
             />
-            <div className="absolute inset-0 bg-forest/60 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-              <label className="cursor-pointer font-sans font-bold text-cream text-xs tracking-[0.2em] uppercase bg-cream/20 backdrop-blur-sm px-6 py-3 rounded-xl hover:bg-cream/30 transition-colors">
+            <div className="absolute bottom-2.5 right-2.5">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-cream px-5 font-sans text-sm font-semibold text-forest transition-colors hover:bg-sage focus-within:bg-sage">
                 Replace
-                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                <input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" />
               </label>
             </div>
           </div>
         ) : (
-          <label className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer p-8">
+          <label className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer p-3">
             {uploading ? (
               <div className="flex flex-col items-center gap-2 relative z-10">
-                <div className="w-8 h-8 border-2 border-sage/30 border-t-sage rounded-full animate-spin" />
-                <span className="font-sans text-forest/50 text-xs tracking-wide">Uploading…</span>
+                <LoaderCircle className="size-7 animate-spin text-forest" strokeWidth={1.75} aria-hidden="true" />
+                <span className="font-sans text-sm text-forest">Uploading…</span>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-3xl text-forest/30">+</span>
-                <span className="font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase">
-                  Drop image or click
+              <div className="flex flex-col items-center gap-1 text-center">
+                <ImagePlus className="mb-1 size-7 text-forest" strokeWidth={1.5} aria-hidden="true" />
+                <span className="font-sans text-sm font-semibold leading-tight text-forest">
+                  Drop a photo or choose one
                 </span>
-                <span className="font-sans text-forest/30 text-xs">PNG, JPG up to 5MB</span>
+                <span className="hidden font-sans text-[13px] text-forest/75 sm:block">PNG or JPG, up to 5 MB</span>
               </div>
             )}
-            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+            <input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" />
           </label>
         )}
       </div>
+      )}
 
-      {/* Fullscreen Cropper Modal */}
-      {loadedFileUrl && (
+      {/* Fullscreen Cropper Modal, outside the page so that nothing around the button clips it */}
+      {loadedFileUrl && createPortal(
         <div className="fixed inset-0 z-[100] bg-deep-obsidian flex flex-col">
           <div className="relative flex-1 w-full bg-black/50">
             <Cropper
@@ -168,7 +185,7 @@ export default function ImageUpload({
           </div>
           <div className="bg-wool-white p-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-6 pb-safe border-t border-deep-obsidian/10">
             <div className="flex items-center gap-4 w-full md:max-w-xs">
-              <span className="font-sans text-deep-obsidian/50 text-xs tracking-wider uppercase">Zoom</span>
+              <span className="font-sans text-sm font-semibold text-forest">Zoom</span>
               <input
                 type="range"
                 value={zoom}
@@ -183,21 +200,22 @@ export default function ImageUpload({
             <div className="flex gap-4 w-full md:w-auto">
               <button
                 onClick={cancelCrop}
-                className="flex-1 md:flex-none font-sans font-bold text-forest/60 text-xs tracking-[0.2em] uppercase px-8 py-4 rounded-xl border border-forest/20 hover:bg-forest/5 hover:border-forest/40 transition-colors"
+                className={`${buttonClass} flex-1 md:flex-none`}
                 disabled={uploading}
               >
                 Cancel
               </button>
               <button
                 onClick={saveCrop}
-                className="flex-1 md:flex-none font-sans font-bold text-cream text-xs tracking-[0.2em] uppercase px-8 py-4 rounded-xl bg-forest hover:bg-sage hover:text-forest transition-colors"
+                className={`${primaryClass} flex-1 md:flex-none`}
                 disabled={uploading}
               >
-                {uploading ? 'Processing...' : 'Crop & Upload'}
+                {uploading ? 'Uploading…' : 'Use this crop'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

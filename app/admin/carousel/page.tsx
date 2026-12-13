@@ -2,8 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { ArrowLeft, Plus, Star, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import ImageUpload from '@/components/admin/ImageUpload'
+import {
+  buttonClass, dangerClass, EmptyLoom, headingClass, inputClass, labelClass, LoadingRows, PageHead, panelClass,
+  primaryClass, rugButtonClass, rugPrimaryClass,
+} from '@/components/admin/ui'
 
 interface CarouselRow {
   id: string
@@ -91,131 +96,140 @@ export default function AdminCarouselPage() {
     is_visible: true,
   })
 
-  if (loading) return <div className="font-sans text-forest/50 text-sm">Loading…</div>
-
-  // ─── Edit Modal ────────────────────────
+  // ─── Edit view ─────────────────────────
   if (editing) {
+    const set = (patch: Partial<CarouselRow>) => setEditing({ ...editing, ...patch })
+    const photos = [
+      { key: 'carousel_image', label: 'Carousel photo' },
+      { key: 'studio_image', label: 'Studio photo' },
+      { key: 'ugc_image', label: 'Photo from the customer' },
+    ] as const
     return (
-      <div>
-        <button onClick={() => setEditing(null)} className="font-sans text-forest/50 text-sm mb-6 hover:text-forest transition-colors">
-          ← Back to list
-        </button>
-        <h1 className="font-display text-forest text-3xl uppercase tracking-tighter mb-8">
-          {editing.id ? 'Edit Carousel Item' : 'New Carousel Item'}
-        </h1>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Images */}
-          <div className="space-y-6">
-            <div>
-              <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">Carousel Image</label>
-              <ImageUpload currentUrl={editing.carousel_image} onUpload={(url) => setEditing({ ...editing, carousel_image: url })} folder="carousel" />
-            </div>
-            <div>
-              <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">Studio Image</label>
-              <ImageUpload currentUrl={editing.studio_image} onUpload={(url) => setEditing({ ...editing, studio_image: url })} folder="carousel" />
-            </div>
-            <div>
-              <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">Customer / UGC Image</label>
-              <ImageUpload currentUrl={editing.ugc_image} onUpload={(url) => setEditing({ ...editing, ugc_image: url })} folder="carousel" />
-            </div>
-          </div>
-
-          {/* Fields */}
-          <div className="space-y-5">
-            <Field label="Name" value={editing.name} onChange={(v) => setEditing({ ...editing, name: v })} />
-            <Field label="Review Author" value={editing.review_author} onChange={(v) => setEditing({ ...editing, review_author: v })} />
-            <Field label="Review Date" value={editing.review_date} onChange={(v) => setEditing({ ...editing, review_date: v })} placeholder="e.g. March 2025" />
-            <div>
-              <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">Rating (1-5)</label>
-              <input
-                type="number" min={1} max={5}
-                value={editing.review_rating}
-                onChange={(e) => setEditing({ ...editing, review_rating: parseInt(e.target.value) || 5 })}
-                className="w-full bg-cream border border-forest/10 text-forest rounded-xl px-4 py-3 font-sans text-sm focus:outline-none focus:border-sage transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">Review Text</label>
-              <textarea
-                value={editing.review_text}
-                onChange={(e) => setEditing({ ...editing, review_text: e.target.value })}
-                rows={4}
-                className="w-full bg-cream border border-forest/10 text-forest rounded-xl px-4 py-3 font-sans text-sm focus:outline-none focus:border-sage transition-colors resize-none"
-              />
-            </div>
-            <Field label="Sort Order" value={String(editing.sort_order)} onChange={(v) => setEditing({ ...editing, sort_order: parseInt(v) || 0 })} />
-
-            <button
-              onClick={() => saveItem(editing)}
-              className="w-full bg-forest text-cream font-sans font-bold text-xs tracking-[0.2em] uppercase py-4 rounded-xl hover:bg-sage hover:text-forest transition-colors duration-300"
-            >
-              {editing.id ? 'Save Changes' : 'Create Item'}
+      <>
+        <PageHead
+          section="carousel"
+          title={editing.name || (editing.id ? 'Edit rug' : 'New rug')}
+          actions={
+            <button type="button" onClick={() => setEditing(null)} className={rugButtonClass}>
+              <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              Whole carousel
             </button>
-          </div>
+          }
+        >
+          Three photos and the words that go with them.
+        </PageHead>
+
+        <div className="space-y-5">
+          <section className={`${panelClass} p-5 sm:p-6`}>
+            <h2 className={`${headingClass} mb-4`}>Photos</h2>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {photos.map((p) => (
+                <div key={p.key}>
+                  <p className={labelClass}>{p.label}</p>
+                  <ImageUpload currentUrl={editing[p.key]} onUpload={(url) => set({ [p.key]: url })} folder="carousel" />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className={`${panelClass} space-y-4 p-5 sm:p-6`}>
+            <h2 className={headingClass}>Words</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Rug name" value={editing.name} onChange={(v) => set({ name: v })} />
+              <Field label="Place in the carousel" value={String(editing.sort_order)} onChange={(v) => set({ sort_order: parseInt(v) || 0 })} />
+              <Field label="Reviewer" value={editing.review_author} onChange={(v) => set({ review_author: v })} />
+              <Field label="Review date" value={editing.review_date} onChange={(v) => set({ review_date: v })} placeholder="March 2025" />
+              <label className="block">
+                <span className={labelClass}>Stars, 1 to 5</span>
+                <input
+                  type="number" min={1} max={5}
+                  value={editing.review_rating}
+                  onChange={(e) => set({ review_rating: parseInt(e.target.value) || 5 })}
+                  className={`${inputClass} tabular-nums`}
+                />
+              </label>
+            </div>
+            <label className="block">
+              <span className={labelClass}>Review</span>
+              <textarea value={editing.review_text} onChange={(e) => set({ review_text: e.target.value })} rows={4} className={`${inputClass} resize-y`} />
+            </label>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setEditing(null)} className={buttonClass}>Cancel</button>
+              <button type="button" onClick={() => saveItem(editing)} className={primaryClass}>{editing.id ? 'Save changes' : 'Add to carousel'}</button>
+            </div>
+          </section>
         </div>
-      </div>
+      </>
     )
   }
 
   // ─── List View ─────────────────────────
   return (
-    <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="font-display text-forest text-4xl uppercase tracking-tighter">Carousel</h1>
-          <p className="font-sans text-forest/50 text-sm tracking-wide mt-1">
-            Manage the homepage gallery. Drag to reorder, toggle visibility, or edit images.
-          </p>
-        </div>
-        <button
-          onClick={() => setEditing(newItem())}
-          className="bg-forest text-cream font-sans font-bold text-xs tracking-[0.2em] uppercase px-6 py-3 rounded-xl hover:bg-sage hover:text-forest transition-colors"
-        >
-          + Add New
-        </button>
-      </div>
+    <>
+      <PageHead
+        section="carousel"
+        title="Carousel"
+        actions={
+          <button type="button" onClick={() => setEditing(newItem())} className={rugPrimaryClass}>
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            Add rug
+          </button>
+        }
+      >
+        The gallery on the home page, in the order visitors see it.
+      </PageHead>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {items.map((item) => (
-          <div key={item.id} className={`bg-cream rounded-2xl border border-forest/10 overflow-hidden transition-opacity ${!item.is_visible ? 'opacity-50' : ''}`}>
-            <div className="relative aspect-[3/2]">
-              <Image src={item.carousel_image} alt={item.name} fill className="object-cover" sizes="300px" />
-              {!item.is_visible && (
-                <div className="absolute top-3 left-3 bg-red-500/80 text-white font-sans font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">Hidden</div>
-              )}
-            </div>
-            <div className="p-5">
-              <h3 className="font-display text-forest text-xl uppercase tracking-tighter mb-1">{item.name}</h3>
-              <p className="font-sans text-forest/40 text-xs mb-4">Order: {item.sort_order} · ★ {item.review_rating}</p>
-              <div className="flex gap-2">
-                <button onClick={() => setEditing(item)} className="flex-1 bg-forest/5 text-forest font-sans font-bold text-xs tracking-wider uppercase py-2 rounded-lg hover:bg-forest/10 transition-colors">
-                  Edit
-                </button>
-                <button onClick={() => toggleVisibility(item)} className="flex-1 bg-forest/5 text-forest font-sans font-bold text-xs tracking-wider uppercase py-2 rounded-lg hover:bg-forest/10 transition-colors">
-                  {item.is_visible ? 'Hide' : 'Show'}
-                </button>
-                <button onClick={() => deleteItem(item.id)} className="bg-red-50 text-red-600 font-sans font-bold text-xs px-3 py-2 rounded-lg hover:bg-red-100 transition-colors">
-                  ✕
-                </button>
+      {loading ? (
+        <LoadingRows label="Loading the carousel" />
+      ) : items.length === 0 ? (
+        <EmptyLoom title="Nothing in the carousel">Add a rug with its photos and it joins the home page gallery.</EmptyLoom>
+      ) : (
+        <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+          {items.map((item) => (
+            <li key={item.id} className={`${panelClass} flex flex-col overflow-hidden`}>
+              <button type="button" onClick={() => setEditing(item)} aria-label={`Edit ${item.name}`} className="group relative block aspect-[3/2] overflow-hidden bg-forest/10 -outline-offset-4">
+                {item.carousel_image && (
+                  <Image
+                    src={item.carousel_image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1536px) 40vw, 28vw"
+                    className={`object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] ${item.is_visible ? '' : 'opacity-45 grayscale'}`}
+                  />
+                )}
+                <span className="yarn absolute left-3 top-3 flex size-11 items-center justify-center rounded-full bg-muted-earth font-display text-xl leading-none text-cream">{item.sort_order}</span>
+                {!item.is_visible && <span className="absolute right-3 top-3 rounded-full bg-cream px-3 py-1 font-sans text-[13px] font-semibold text-forest">Hidden from the site</span>}
+              </button>
+              <div className="flex flex-1 flex-col p-4 font-sans text-forest sm:p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-lg font-semibold leading-snug">{item.name}</h2>
+                  <p className="flex shrink-0 items-center gap-1 text-sm tabular-nums" aria-label={`${item.review_rating} out of 5 stars`}>
+                    <Star className="size-4 fill-current" strokeWidth={1.5} aria-hidden="true" />
+                    {item.review_rating}
+                  </p>
+                </div>
+                {item.review_text && <p className="mt-1 line-clamp-2 text-[15px] leading-snug text-forest/80">{item.review_text}</p>}
+                <div className="mt-auto flex gap-2 pt-4">
+                  <button type="button" onClick={() => setEditing(item)} className={primaryClass}>Edit</button>
+                  <button type="button" onClick={() => toggleVisibility(item)} className={buttonClass}>{item.is_visible ? 'Hide' : 'Show'}</button>
+                  <button type="button" onClick={() => deleteItem(item.id)} aria-label={`Delete ${item.name}`} className={`${dangerClass} ml-auto !px-3`}>
+                    <Trash2 className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   )
 }
 
-// Simple field helper
 function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
-    <div>
-      <label className="block font-sans font-bold text-forest/50 text-xs tracking-[0.15em] uppercase mb-2">{label}</label>
-      <input
-        type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full bg-cream border border-forest/10 text-forest rounded-xl px-4 py-3 font-sans text-sm focus:outline-none focus:border-sage transition-colors"
-      />
-    </div>
+    <label className="block">
+      <span className={labelClass}>{label}</span>
+      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputClass} />
+    </label>
   )
 }

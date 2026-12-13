@@ -3,7 +3,8 @@
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { buttonClass, ErrorBox, inputClass, labelClass, primaryClass } from '@/components/admin/studio/common'
+import { ErrorBox } from '@/components/admin/studio/common'
+import { buttonClass, dangerClass, headingClass, inputClass, labelClass, LoadingRows, panelClass, primaryClass, StatusTag } from '@/components/admin/ui'
 import { ART_ARTIST_PATH } from '@/lib/art-artist'
 import { createClient } from '@/lib/supabase/client'
 
@@ -24,8 +25,8 @@ interface Pairing {
 
 function Photo({ item, className }: { item?: Item; className: string }) {
   return (
-    <span className={`relative block overflow-hidden rounded-lg bg-forest/10 ${className}`}>
-      {item?.photo_url && <Image src={item.photo_url} alt="" fill sizes="240px" className="object-cover" />}
+    <span className={`relative block overflow-hidden bg-forest/10 ${className}`}>
+      {item?.photo_url && <Image src={item.photo_url} alt="" fill sizes="320px" className="object-cover" />}
     </span>
   )
 }
@@ -114,44 +115,44 @@ export default function PairingsPanel() {
     { id: 'pair-artisan', label: 'Artisan', items: artisans, value: artisanId, set: setArtisanId, photo: 'aspect-[4/5] w-20' },
   ]
 
-  if (loading) return <p className="py-14 text-center font-sans text-sm text-forest/70">Loading…</p>
+  if (loading) return <LoadingRows label="Loading pairings" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <ErrorBox message={error} />
 
       {/* What visitors see now */}
       <div className="rounded-2xl bg-forest p-5 text-cream sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl uppercase tracking-tighter">On the page now</h2>
-          <a href={ART_ARTIST_PATH} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-sans text-sm font-bold text-sage underline underline-offset-4 hover:text-cream">
+          <h2 className="font-display text-3xl uppercase leading-none tracking-tight">On the page now</h2>
+          <a href={ART_ARTIST_PATH} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-sans text-[15px] font-semibold text-sage underline underline-offset-4 hover:text-cream">
             View page
           </a>
         </div>
         {live ? (
-          <div className="mt-4 flex flex-wrap items-center gap-5">
-            <Photo item={live.carpet} className="aspect-[4/3] w-32" />
-            {live.artisan.photo_url && <Photo item={live.artisan} className="aspect-[4/5] w-20" />}
-            <p className="min-w-40 flex-1 font-sans text-base leading-relaxed">
+          <div className="mt-4 flex flex-wrap items-end gap-5">
+            <Photo item={live.carpet} className="aspect-[4/3] w-64 max-w-full" />
+            {live.artisan.photo_url && <Photo item={live.artisan} className="aspect-[4/5] w-36" />}
+            <p className="min-w-40 flex-1 font-sans text-lg leading-snug">
               <strong>{live.carpet.name}</strong>
               <br />
               made by {live.artisan.name}
             </p>
-            <button type="button" disabled={busy} onClick={() => takeDown(live)} className="rounded-lg border border-cream/40 px-4 py-2 font-sans text-xs font-bold uppercase tracking-[0.15em] transition-colors hover:bg-cream hover:text-forest disabled:opacity-40">
+            <button type="button" disabled={busy} onClick={() => takeDown(live)} className="min-h-11 rounded-full border border-cream/45 px-5 font-sans text-sm font-semibold transition-colors lg:min-h-10 hover:bg-cream hover:text-forest disabled:opacity-40">
               Take down
             </button>
           </div>
         ) : (
-          <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-cream/85">
+          <p className="mt-3 max-w-xl font-sans text-[15px] leading-relaxed text-cream/90">
             No pairing is live, so the page shows the newest rug in the shop and names no artisan.
           </p>
         )}
       </div>
 
       {/* New pairing */}
-      <div className="rounded-2xl border border-forest/15 bg-wool-white p-5 sm:p-6">
-        <h2 className="mb-5 font-display text-2xl uppercase tracking-tighter text-forest">Pair a carpet with its artisan</h2>
-        <div className="grid gap-6 sm:grid-cols-2">
+      <div className={`${panelClass} p-5 sm:p-6`}>
+        <h2 className={`${headingClass} mb-5`}>Pair a carpet with its artisan</h2>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {choices.map((c) => (
             <div key={c.id}>
               <label htmlFor={c.id} className={labelClass}>{c.label}</label>
@@ -171,23 +172,23 @@ export default function PairingsPanel() {
 
       {/* All pairings */}
       {pairings.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
+        <div className={`${panelClass} overflow-hidden`}>
           <ul className="divide-y divide-forest/10">
             {pairings.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <Photo item={p.carpet} className="h-14 w-14 shrink-0" />
-                <Photo item={p.artisan} className="h-14 w-14 shrink-0" />
+                <Photo item={p.carpet} className="h-16 w-20 shrink-0" />
+                <Photo item={p.artisan} className="h-16 w-14 shrink-0" />
                 <div className="min-w-40 flex-1">
-                  <p className="font-sans text-sm font-bold text-deep-obsidian">{p.carpet.name}</p>
-                  <p className="font-sans text-xs text-forest/75">by {p.artisan.name}</p>
+                  <p className="font-sans text-[15px] font-semibold text-forest">{p.carpet.name}</p>
+                  <p className="font-sans text-sm text-forest/75">by {p.artisan.name}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {p.is_live ? (
-                    <span className="rounded-full bg-sage px-4 py-2 font-sans text-xs font-bold text-forest">On the page</span>
+                    <StatusTag tone="done">On the page</StatusTag>
                   ) : (
                     <button type="button" disabled={busy} onClick={() => run(() => show(p.id))} className={buttonClass}>Show on page</button>
                   )}
-                  <button type="button" disabled={busy} onClick={() => remove(p)} className={`${buttonClass} hover:!bg-red-600`}>Delete</button>
+                  <button type="button" disabled={busy} onClick={() => remove(p)} className={dangerClass}>Delete</button>
                 </div>
               </li>
             ))}

@@ -4,8 +4,9 @@ import { ROOTS_IMAGE } from '@/lib/about-page'
 
 /** The way into the About page from the home page: its roots, and one line of its story. */
 export default function StorySection({ rootsImage }: { rootsImage?: string }) {
+  // overflow-clip, not hidden: a hidden box counts as a scroller, and the thread and roots would follow it instead of the page
   return (
-    <section data-nav-theme="light" aria-labelledby="story-heading" className="relative -mt-13 overflow-hidden text-center text-forest sm:-mt-18">
+    <section data-nav-theme="light" aria-labelledby="story-heading" className="relative -mt-13 overflow-clip text-center text-forest sm:-mt-18">
       {/* One loose thread, wandering in from the rugs above and down into the story. It fills the
           foot of the section before, so this one has no ground of its own to cover it with */}
       <div aria-hidden="true" className="mb-4 sm:mb-5">

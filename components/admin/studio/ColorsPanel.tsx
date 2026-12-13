@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 
 import { cmykToHex, hexToCmyk, isDark, isHex, type StudioColor } from '@/lib/studio/shared'
 import { createClient } from '@/lib/supabase/client'
 
-import { buttonClass, ErrorBox, inputClass, labelClass, primaryClass } from './common'
+import { buttonClass, dangerClass, EmptyLoom, headingClass, hintClass, inputClass, labelClass, LoadingRows, panelClass, primaryClass } from '@/components/admin/ui'
+import { ErrorBox } from './common'
 
 interface Draft {
   id: string | null
@@ -44,17 +46,17 @@ function ColorEditor({ draft, onChange }: { draft: Draft; onChange: (d: Draft) =
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[10rem_1fr]">
-      <label className="relative block aspect-square cursor-pointer overflow-hidden rounded-2xl border border-forest/15 shadow-inner" style={{ background: draft.hex }}>
+      <label className="yarn relative block aspect-square w-40 cursor-pointer overflow-hidden rounded-full" style={{ backgroundColor: draft.hex }}>
         <input type="color" value={draft.hex} onChange={e => setHex(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pick colour" />
-        <span className={`absolute bottom-3 left-3 font-sans text-[10px] font-bold uppercase tracking-[0.15em] ${isDark(draft.hex) ? 'text-cream/80' : 'text-deep-obsidian/60'}`}>
-          Tap to pick
+        <span className={`pointer-events-none absolute inset-0 flex items-center justify-center font-sans text-sm font-semibold ${isDark(draft.hex) ? 'text-cream' : 'text-deep-obsidian'}`}>
+          Pick a colour
         </span>
       </label>
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="color-name" className={labelClass}>Name</label>
-            <input id="color-name" value={draft.name} maxLength={60} onChange={e => onChange({ ...draft, name: e.target.value })} className={inputClass} placeholder="e.g. Monsoon Teal" />
+            <input id="color-name" value={draft.name} maxLength={60} onChange={e => onChange({ ...draft, name: e.target.value })} className={inputClass} placeholder="Monsoon Teal" />
           </div>
           <div>
             <label htmlFor="color-hex" className={labelClass}>Hex</label>
@@ -75,7 +77,7 @@ function ColorEditor({ draft, onChange }: { draft: Draft; onChange: (d: Draft) =
         <div className="space-y-3">
           {CHANNELS.map(ch => (
             <div key={ch.key} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
-              <label htmlFor={`cmyk-${ch.key}`} className="font-sans text-xs font-bold text-deep-obsidian/60">{ch.label}</label>
+              <label htmlFor={`cmyk-${ch.key}`} className="font-sans text-sm text-forest">{ch.label}</label>
               <input
                 type="range"
                 min={0}
@@ -94,18 +96,18 @@ function ColorEditor({ draft, onChange }: { draft: Draft; onChange: (d: Draft) =
                   max={100}
                   value={draft[ch.key]}
                   onChange={e => setChannel(ch.key, Number(e.target.value))}
-                  className={`${inputClass} !py-1.5 pr-6 text-right tabular-nums`}
+                  className={`${inputClass} !min-h-10 !py-1.5 pr-8 text-right tabular-nums`}
                 />
-                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-sans text-xs text-deep-obsidian/40">%</span>
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-sans text-sm text-forest/75">%</span>
               </div>
             </div>
           ))}
         </div>
         <div>
           <label htmlFor="color-yarn" className={labelClass}>Yarn / dye code (optional)</label>
-          <input id="color-yarn" value={draft.yarn_code} maxLength={60} onChange={e => onChange({ ...draft, yarn_code: e.target.value })} className={inputClass} placeholder="Supplier reference, e.g. NZW-214" />
+          <input id="color-yarn" value={draft.yarn_code} maxLength={60} onChange={e => onChange({ ...draft, yarn_code: e.target.value })} className={inputClass} placeholder="Supplier reference, like NZW-214" />
         </div>
-        <p className="font-sans text-xs leading-relaxed text-deep-obsidian/40">
+        <p className={hintClass}>
           CMYK is stored as you enter it, for matching yarn and print references. The hex is what customers see on screen.
         </p>
       </div>
@@ -159,6 +161,9 @@ export default function ColorsPanel() {
     load()
   }
 
+  const edit = (c: StudioColor) =>
+    setDraft({ id: c.id, name: c.name, hex: c.hex, c: c.c, m: c.m, y: c.y, k: c.k, yarn_code: c.yarn_code ?? '', is_active: c.is_active ?? true })
+
   async function toggle(color: StudioColor) {
     const { error: e } = await supabase.from('studio_colors').update({ is_active: !color.is_active }).eq('id', color.id)
     if (e) setError(e.message)
@@ -189,21 +194,21 @@ export default function ColorsPanel() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-sans text-sm text-forest/50">
+        <p className="font-sans text-[15px] text-forest/80">
           {colors.filter(c => c.is_active).length} of {colors.length} colours shown in the studio
         </p>
-        <button type="button" onClick={() => setDraft({ ...EMPTY })} className={primaryClass}>+ Add colour</button>
+        <button type="button" onClick={() => setDraft({ ...EMPTY })} className={primaryClass}><Plus className="size-4" strokeWidth={2} aria-hidden="true" />Add colour</button>
       </div>
 
       <ErrorBox message={error} />
 
       {draft && (
-        <div className="rounded-2xl border border-forest/15 bg-wool-white p-6">
-          <h2 className="mb-5 font-display text-2xl uppercase tracking-tighter text-forest">{draft.id ? 'Edit colour' : 'New colour'}</h2>
+        <div className={`${panelClass} p-5 sm:p-6`}>
+          <h2 className={`${headingClass} mb-5`}>{draft.id ? 'Edit colour' : 'New colour'}</h2>
           <ColorEditor key={draft.id ?? 'new'} draft={draft} onChange={setDraft} />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-forest/10 pt-5">
-            <label className="flex items-center gap-2 font-sans text-sm text-deep-obsidian/70">
-              <input type="checkbox" checked={draft.is_active} onChange={e => setDraft({ ...draft, is_active: e.target.checked })} className="accent-forest" />
+            <label className="flex items-center gap-2 font-sans text-[15px] text-forest">
+              <input type="checkbox" checked={draft.is_active} onChange={e => setDraft({ ...draft, is_active: e.target.checked })} className="size-5 accent-forest" />
               Show in the studio
             </label>
             <div className="flex gap-2">
@@ -214,41 +219,55 @@ export default function ColorsPanel() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
-        {loading ? (
-          <div className="py-16 text-center font-sans text-sm text-deep-obsidian/30">Loading colours…</div>
-        ) : colors.length === 0 ? (
-          <div className="py-16 text-center font-sans text-sm text-deep-obsidian/30">No colours yet. The studio is using its built-in palette.</div>
-        ) : (
-          <ul className="divide-y divide-forest/5">
+      {loading ? (
+        <LoadingRows label="Loading colours" />
+      ) : colors.length === 0 ? (
+        <EmptyLoom title="No colours yet">The Studio is using its built-in palette. Add a yarn and yours takes over.</EmptyLoom>
+      ) : (
+        <>
+          {/* The palette as customers meet it: every yarn side by side, in order */}
+          <ul className="flex flex-wrap gap-2" aria-label="The palette in order">
+            {colors.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => edit(c)}
+                  title={c.name}
+                  aria-label={`Edit ${c.name}`}
+                  className={`yarn block size-14 rounded-full transition-transform duration-200 hover:-translate-y-1 sm:size-16 ${c.is_active ? '' : 'opacity-30'}`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              </li>
+            ))}
+          </ul>
+
+          <ul className={`${panelClass} divide-y divide-forest/10`}>
             {colors.map((c, i) => (
-              <li key={c.id} className={`flex flex-wrap items-center gap-4 px-5 py-3 ${c.is_active ? '' : 'opacity-45'}`}>
-                <div className="flex flex-col">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-xs text-forest/40 hover:text-forest disabled:opacity-20" aria-label={`Move ${c.name} up`}>▲</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === colors.length - 1} className="px-1 text-xs text-forest/40 hover:text-forest disabled:opacity-20" aria-label={`Move ${c.name} down`}>▼</button>
-                </div>
-                <span className="h-10 w-10 shrink-0 rounded-full border border-forest/15" style={{ background: c.hex }} />
-                <div className="min-w-40 flex-1">
-                  <p className="font-sans text-sm font-bold text-deep-obsidian">{c.name}</p>
-                  <p className="font-mono text-xs uppercase text-deep-obsidian/40">{c.hex}{c.yarn_code ? ` · ${c.yarn_code}` : ''}</p>
-                </div>
-                <p className="font-sans text-xs tabular-nums text-deep-obsidian/50">C {c.c} · M {c.m} · Y {c.y} · K {c.k}</p>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => toggle(c)} className={buttonClass}>{c.is_active ? 'Hide' : 'Show'}</button>
-                  <button
-                    type="button"
-                    onClick={() => setDraft({ id: c.id, name: c.name, hex: c.hex, c: c.c, m: c.m, y: c.y, k: c.k, yarn_code: c.yarn_code ?? '', is_active: c.is_active ?? true })}
-                    className={buttonClass}
-                  >
-                    Edit
+              <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 font-sans text-forest sm:px-5">
+                <div className="flex">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="flex size-10 items-center justify-center rounded-full text-forest/80 transition-colors hover:bg-forest/10 disabled:opacity-25" aria-label={`Move ${c.name} up`}>
+                    <ArrowUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
-                  <button type="button" onClick={() => remove(c)} className={`${buttonClass} hover:!bg-red-600`}>Delete</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === colors.length - 1} className="flex size-10 items-center justify-center rounded-full text-forest/80 transition-colors hover:bg-forest/10 disabled:opacity-25" aria-label={`Move ${c.name} down`}>
+                    <ArrowDown className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                <span className="yarn size-11 shrink-0 rounded-full" style={{ backgroundColor: c.hex }} aria-hidden="true" />
+                <div className="min-w-32 flex-1">
+                  <p className="text-[15px] font-semibold">{c.name}{!c.is_active && <span className="font-normal text-forest/75">, hidden</span>}</p>
+                  <p className="text-[13px] uppercase tabular-nums text-forest/75">{c.hex}{c.yarn_code ? ` · ${c.yarn_code}` : ''}</p>
+                </div>
+                <p className="hidden text-[13px] tabular-nums text-forest/75 xl:block">C {c.c} · M {c.m} · Y {c.y} · K {c.k}</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => edit(c)} className={buttonClass}>Edit</button>
+                  <button type="button" onClick={() => toggle(c)} className={buttonClass}>{c.is_active ? 'Hide' : 'Show'}</button>
+                  <button type="button" onClick={() => remove(c)} className={dangerClass}>Delete</button>
                 </div>
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </>
+      )}
     </div>
   )
 }

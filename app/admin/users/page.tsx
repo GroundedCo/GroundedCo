@@ -3,6 +3,10 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect } from 'react'
+import { Monogram } from '@/components/admin/cloth'
+import {
+  buttonClass, dangerClass, EmptyLoom, LoadingRows, PageHead, panelClass, rowClass, StatusTag, tdClass, thClass,
+} from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/client'
 
 interface Profile {
@@ -54,65 +58,61 @@ export default function AdminUsersPage() {
     fetchUsers()
   }
 
-  if (loading) return <div className="font-sans text-forest/50 text-sm">Loading…</div>
+  const admins = users.filter((u) => u.role === 'admin').length
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="font-display text-forest text-4xl uppercase tracking-tighter">Users</h1>
-        <p className="font-sans text-forest/50 text-sm tracking-wide mt-1">
-          {users.length} registered {users.length === 1 ? 'user' : 'users'}. Manage roles below.
-        </p>
-      </div>
+    <>
+      <PageHead section="users" title="Users">
+        {loading ? 'Everyone with an account.' : `${users.length} ${users.length === 1 ? 'person has' : 'people have'} an account, ${admins} of them can open this workroom.`}
+      </PageHead>
 
-      <div className="bg-cream rounded-2xl border border-forest/10">
-        <div className="overflow-x-auto">
+      {loading ? (
+        <LoadingRows label="Loading users" />
+      ) : users.length === 0 ? (
+        <EmptyLoom title="No accounts yet">People appear here once they sign up.</EmptyLoom>
+      ) : (
+        <div className={`${panelClass} overflow-x-auto`}>
           <table className="w-full">
             <thead>
-              <tr className="border-b border-forest/10">
-                <th className="text-left px-3 sm:px-6 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase">User</th>
-                <th className="text-left px-3 sm:px-6 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase">Phone</th>
-                <th className="text-left px-3 sm:px-6 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase">Role</th>
-                <th className="text-left px-3 sm:px-6 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase">Joined</th>
-                <th className="text-right px-3 sm:px-6 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase">Actions</th>
+              <tr>
+                <th className={thClass}>Person</th>
+                <th className={`${thClass} hidden md:table-cell`}>Phone</th>
+                <th className={`${thClass} hidden sm:table-cell`}>Role</th>
+                <th className={`${thClass} hidden lg:table-cell`}>Joined</th>
+                <th className={thClass}><span className="sr-only">Change role</span></th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr key={user.id} className="border-b border-forest/5 last:border-0">
-                  <td className="px-3 sm:px-6 py-3">
-                    <p className="font-sans text-forest text-sm font-bold">{user.full_name || '—'}</p>
-                    <p className="font-sans text-forest/40 text-xs">{user.email}</p>
-                  </td>
-                  <td className="px-3 sm:px-6 py-3 font-sans text-forest/60 text-sm whitespace-nowrap">{user.phone || '—'}</td>
-                  <td className="px-3 sm:px-6 py-3">
-                    <span className={`inline-flex font-sans font-bold text-xs px-2 py-1 rounded-full uppercase tracking-wider ${
-                      user.role === 'admin' ? 'bg-sage/30 text-forest' : 'bg-forest/5 text-forest/40'
-                    }`}>
-                      {user.role}
-                    </span>
-                  </td>
-                  <td className="px-3 sm:px-6 py-3 font-sans text-forest/40 text-xs whitespace-nowrap">
-                    {new Date(user.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </td>
-                  <td className="px-3 sm:px-6 py-3 text-right">
-                    <button
-                      onClick={() => toggleRole(user)}
-                      className={`font-sans font-bold text-xs px-2 sm:px-4 py-2 rounded-lg transition-colors whitespace-nowrap ${
-                        user.role === 'admin'
-                          ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                          : 'bg-sage/20 text-forest hover:bg-sage/40'
-                      }`}
-                    >
-                      {user.role === 'admin' ? 'Remove Admin' : 'Make Admin'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {users.map((user) => {
+                const isAdmin = user.role === 'admin'
+                return (
+                  <tr key={user.id} className={rowClass}>
+                    <td className={`${tdClass} max-w-44 sm:max-w-72`}>
+                      <span className="flex items-center gap-3.5">
+                        <Monogram of={user.email || user.id} className="size-11" />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{user.full_name || 'No name given'}</span>
+                          <span className="block truncate text-forest/75">{user.email}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className={`${tdClass} hidden whitespace-nowrap md:table-cell`}>{user.phone || <span className="text-forest/75">Not given</span>}</td>
+                    <td className={`${tdClass} hidden sm:table-cell`}><StatusTag tone={isAdmin ? 'done' : 'quiet'}>{isAdmin ? 'Admin' : 'Customer'}</StatusTag></td>
+                    <td className={`${tdClass} hidden whitespace-nowrap text-forest/75 lg:table-cell`}>
+                      {new Date(user.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </td>
+                    <td className={`${tdClass} text-right`}>
+                      <button type="button" onClick={() => toggleRole(user)} className={isAdmin ? dangerClass : buttonClass}>
+                        {isAdmin ? 'Remove admin' : 'Make admin'}
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   )
 }

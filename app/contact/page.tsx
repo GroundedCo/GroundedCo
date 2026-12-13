@@ -1,9 +1,10 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { createAnonServerClient } from '@/lib/supabase/server'
-import { pageMetadata } from '@/lib/seo'
+import LooseThread from '@/components/LooseThread'
 import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
+import { pageMetadata } from '@/lib/seo'
+import { createAnonServerClient } from '@/lib/supabase/server'
 
 export const metadata = pageMetadata(
   'Contact — Grounded',
@@ -57,73 +58,25 @@ async function getContactSettings(): Promise<ContactSettings> {
   }
 }
 
-const icons = {
-  whatsapp: (
-    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-      <path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.553 4.103 1.518 5.829L.057 23.885a.5.5 0 00.611.61l6.056-1.462A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.788 9.788 0 01-5.02-1.384l-.36-.213-3.731.901.92-3.619-.235-.372A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z" />
-    </svg>
-  ),
-  email: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-    </svg>
-  ),
-  location: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-    </svg>
-  ),
-}
+const HEADING = 'font-display uppercase leading-[0.98] tracking-tighter text-balance'
 
-function ContactRow({
-  href,
-  external,
-  icon,
-  label,
-  note,
-  value,
-}: {
-  href: string
-  external?: boolean
-  icon: ReactNode
-  label: string
-  note: string
-  value: string
-}) {
+/** Indian mobile numbers in their usual two halves; anything else as it was typed in admin. */
+const spaced = (phone: string) => phone.replace(/^(\+91)\s*(\d{5})(\d{5})$/, '$1 $2 $3')
+
+function ContactLine({ href, external, label, value }: { href: string; external?: boolean; label: string; value: string }) {
   return (
-    <a
-      href={href}
-      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className="group relative flex items-center gap-5 sm:gap-6 overflow-hidden rounded-2xl border border-forest/10 bg-cream px-5 py-6 sm:px-8 sm:py-7 transition-shadow duration-500 hover:shadow-xl hover:shadow-forest/10"
-    >
-      {/* Forest fill slides up on hover */}
-      <span className="absolute inset-0 bg-forest translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-
-      <span className="relative z-10 shrink-0 w-12 h-12 rounded-full bg-maroon group-hover:bg-sage flex items-center justify-center text-cream group-hover:text-forest transition-colors duration-500">
-        {icon}
-      </span>
-
-      <span className="relative z-10 min-w-0 flex-1">
-        <span className="block font-sans font-bold text-forest/75 group-hover:text-sage/70 text-[10px] tracking-[0.22em] uppercase mb-1 transition-colors duration-500">
-          {label} <span className="hidden sm:inline">· {note}</span>
-        </span>
-        <span className="block font-display text-forest group-hover:text-cream text-lg sm:text-2xl tracking-tight break-words transition-colors duration-500">
+    <li className="border-t border-forest/20 last:border-b">
+      <a
+        href={href}
+        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className="group block py-6 transition-colors duration-300 hover:text-maroon"
+      >
+        <span className="block text-base text-forest/75">{label}</span>
+        <span className="strand mt-1.5 inline-block pb-2 font-display text-[clamp(1.75rem,3vw,2.625rem)] leading-tight tracking-tight wrap-anywhere">
           {value}
         </span>
-      </span>
-
-      <svg
-        className="relative z-10 shrink-0 w-5 h-5 text-forest/30 group-hover:text-sage -translate-x-1 group-hover:translate-x-0 transition-all duration-500"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-      </svg>
-    </a>
+      </a>
+    </li>
   )
 }
 
@@ -132,91 +85,102 @@ export default async function ContactPage() {
   const brand = contact.brand_name || 'Grounded'
   const tagline = contact.tagline || 'Woven from heritage, designed for you.'
   const whatsappDigits = contact.whatsapp.replace(/[^0-9]/g, '')
-  const storyParagraphs = contact.story_text
-    .split(/\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
+
+  // A short opening line in the admin text is its title
+  const paragraphs = contact.story_text.split(/\n+/).map((p) => p.trim()).filter(Boolean)
+  const titled = paragraphs.length > 1 && paragraphs[0].length <= 80 && !/[.!?]$/.test(paragraphs[0])
+  const storyHeading = titled ? paragraphs[0] : 'Our story'
+  const [lead, ...rest] = titled ? paragraphs.slice(1) : paragraphs
 
   return (
-    <main className="min-h-screen bg-cream">
+    <main className="min-h-screen overflow-x-clip bg-cream font-sans text-forest">
       <PageBar />
 
-      {/* Hero + contact details */}
-      <section className="max-w-6xl mx-auto px-6 md:px-12 pt-16 sm:pt-24 pb-20 sm:pb-28 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start">
-        <div className="lg:sticky lg:top-32">
-          <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.25em] uppercase mb-5">{brand}</p>
-          <h1 className="font-display text-maroon text-6xl sm:text-8xl uppercase tracking-tighter leading-[0.9] mb-8">
-            Get in
-            <br />
-            Touch
-          </h1>
-          <p className="font-sans text-forest/60 text-lg leading-relaxed max-w-md">{tagline}</p>
+      <section className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-y-14 px-6 pt-8 md:px-12 md:pb-20 md:pt-2 lg:grid-cols-2 lg:gap-x-14 lg:pb-26 xl:gap-x-20">
+        <div className="flex flex-col justify-between gap-y-12 lg:pt-4">
+          <header>
+            <h1 className={`${HEADING} text-[clamp(4rem,8vw,7rem)] text-maroon`}>Get in touch</h1>
+            <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.7] text-forest/80 text-pretty">{tagline}</p>
+          </header>
+
+          <div>
+            <ul>
+              {whatsappDigits && (
+                <ContactLine
+                  href={`https://wa.me/${whatsappDigits}`}
+                  external
+                  label="Chat with us directly on WhatsApp"
+                  value={spaced(contact.whatsapp)}
+                />
+              )}
+              {contact.email && (
+                <ContactLine
+                  href={`mailto:${contact.email}`}
+                  label="Write to us. We reply within 24 hours"
+                  value={contact.email.toLowerCase()}
+                />
+              )}
+            </ul>
+            <p className="mt-6 text-[17px] leading-[1.7] text-forest/80">
+              Choosing a rug for a room?{' '}
+              <Link href="/consult" className="font-semibold whitespace-nowrap text-forest underline decoration-forest/35 underline-offset-4 transition-colors hover:text-maroon hover:decoration-maroon">
+                Tell us about it
+              </Link>
+              .
+            </p>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          {whatsappDigits && (
-            <ContactRow
-              href={`https://wa.me/${whatsappDigits}`}
-              external
-              icon={icons.whatsapp}
-              label="WhatsApp"
-              note="Chat with us directly"
-              value={contact.whatsapp}
-            />
-          )}
-          {contact.email && (
-            <ContactRow
-              href={`mailto:${contact.email}`}
-              icon={icons.email}
-              label="Email"
-              note="We reply within 24 hours"
-              value={contact.email.toLowerCase()}
-            />
-          )}
-          <ContactRow
-            href={STUDIO_MAP_URL}
-            external
-            icon={icons.location}
-            label="Studio"
-            note="Find us"
-            value={STUDIO_ADDRESS}
+        {/* The studio's address, on a maker's tag hung by a loose thread */}
+        <div className="relative -mx-6 aspect-4/5 bg-olive md:mx-0">
+          <Image
+            src="/images/wool_process/6_yarn.png"
+            alt="Balls and skeins of undyed wool yarn in window light"
+            fill
+            priority
+            sizes="(max-width: 1023px) 100vw, 600px"
+            className="object-cover"
           />
+          <div className="absolute left-1/4 top-[22.67%] md:left-[10%] md:top-[26.67%]">
+            <a
+              href={STUDIO_MAP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="maker-tag group absolute -left-22 -top-5 block w-44 md:-left-26 md:w-52 xl:-left-30 xl:w-60"
+            >
+              <span className="maker-tag-card block bg-forest px-5 pb-6 pt-14 text-cream md:px-6 xl:px-7 xl:pb-8">
+                <span className="block font-display text-2xl uppercase leading-[0.98] tracking-tighter text-sage text-balance md:text-[2rem]">{brand}</span>
+                <span className="mt-3 block text-sm leading-relaxed text-cream/90 md:text-base md:leading-relaxed">{STUDIO_ADDRESS}</span>
+                <span className="mt-4 inline-block text-sm font-semibold underline decoration-cream/40 underline-offset-4 transition-colors group-hover:decoration-cream md:text-base">
+                  Open in Maps
+                </span>
+              </span>
+            </a>
+          </div>
+          {/* After the tag, so the thread is tied through its eyelet */}
+          <LooseThread shape="tagShort" still width={5} className="absolute inset-0 size-full md:hidden" />
+          <LooseThread shape="tag" still className="absolute inset-0 hidden size-full md:block" />
         </div>
       </section>
 
-      {/* Story */}
-      {storyParagraphs.length > 0 && (
-        <section className="bg-forest">
-          <div className="max-w-6xl mx-auto px-6 md:px-12 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-20">
+      {lead && (
+        <section aria-labelledby="story" className="bg-forest text-cream">
+          <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-y-10 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-x-14 xl:gap-x-20">
+            <h2 id="story" className={`${HEADING} text-[clamp(2.75rem,5vw,4.5rem)] text-sage`}>{storyHeading}</h2>
             <div>
-              <p className="font-sans font-bold text-sage/60 text-xs tracking-[0.25em] uppercase mb-5">Who we are</p>
-              <h2 className="font-display text-sage text-5xl sm:text-7xl uppercase tracking-tighter leading-[0.9]">
-                Our
-                <br />
-                Story
-              </h2>
-            </div>
-            <div className="space-y-6">
-              {storyParagraphs.map((para, i) => (
-                <p
-                  key={i}
-                  className={
-                    i === 0
-                      ? 'font-sans text-cream text-lg sm:text-xl leading-relaxed'
-                      : 'font-sans text-cream/70 text-base leading-[1.8]'
-                  }
-                >
-                  {para}
-                </p>
-              ))}
+              <p className="max-w-[44rem] text-xl leading-[1.6] text-pretty md:text-2xl md:leading-[1.55]">{lead}</p>
+              {rest.length > 0 && (
+                <div className="mt-10 gap-x-12 text-[17px] leading-[1.7] text-cream/85 md:columns-2">
+                  {rest.map((para, i) => (
+                    <p key={i} className="mb-5 [orphans:3] [widows:3] text-pretty">{para}</p>
+                  ))}
+                </div>
+              )}
               <Link
                 href="/about"
-                className="inline-flex items-center gap-2 pt-2 font-sans font-bold text-sage text-xs tracking-[0.2em] uppercase hover:text-cream transition-colors"
+                className="mt-8 inline-flex h-14 items-center justify-center rounded-full bg-cream px-9 text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-forest transition-colors duration-300 hover:bg-sage"
               >
-                Read our story
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
+                See how we make them
               </Link>
             </div>
           </div>

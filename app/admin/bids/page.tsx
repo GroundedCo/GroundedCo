@@ -2,7 +2,14 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { MessageSquare } from 'lucide-react'
 
+import { Monogram } from '@/components/admin/cloth'
+import { findPhoto, RugPhoto, type RugImage } from '@/components/admin/RugPhoto'
+import {
+  buttonClass, dangerClass, Drawer, EmptyLoom, hintClass, inputClass, labelClass, linkClass, LoadingRows, Notice, PageHead, panelClass,
+  Part, primaryClass, RefreshButton, rowClass, SearchField, StatusStrip, StatusTag, tdClass, thClass, type Tone,
+} from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/client'
 
 type BidStatus = 'pending' | 'contacted' | 'accepted' | 'declined' | 'closed'
@@ -29,12 +36,12 @@ interface BidComment {
   created_at: string
 }
 
-const STATUS_CONFIG: Record<BidStatus, { label: string; description: string; color: string }> = {
-  pending:   { label: 'Pending',   description: 'Not yet reviewed by the studio',      color: 'bg-amber-100 text-amber-700' },
-  contacted: { label: 'Contacted', description: 'We have reached out to the bidder',   color: 'bg-blue-100 text-blue-700' },
-  accepted:  { label: 'Accepted',  description: 'Offer accepted — piece is placed',     color: 'bg-green-100 text-green-700' },
-  declined:  { label: 'Declined',  description: 'Offer was not accepted',               color: 'bg-red-100 text-red-700' },
-  closed:    { label: 'Closed',    description: 'No further action required',          color: 'bg-gray-100 text-gray-600' },
+const STATUS_CONFIG: Record<BidStatus, { label: string; description: string; tone: Tone }> = {
+  pending:   { label: 'Pending',   description: 'Not yet reviewed by the studio',      tone: 'waiting' },
+  contacted: { label: 'Contacted', description: 'We have reached out to the bidder',   tone: 'talking' },
+  accepted:  { label: 'Accepted',  description: 'Offer accepted, the piece is placed',     tone: 'done' },
+  declined:  { label: 'Declined',  description: 'Offer was not accepted',               tone: 'lost' },
+  closed:    { label: 'Closed',    description: 'No further action required',          tone: 'quiet' },
 }
 
 const STATUS_OPTIONS = Object.keys(STATUS_CONFIG) as BidStatus[]
@@ -57,7 +64,7 @@ function contactHref(contact: string) {
 
 export default function AdminBidsPage() {
   return (
-    <Suspense fallback={<div className="font-sans text-sm text-forest/50">Loading…</div>}>
+    <Suspense fallback={<div className="pt-8"><LoadingRows label="Loading bids" /></div>}>
       <BidsView />
     </Suspense>
   )
@@ -67,6 +74,7 @@ function BidsView() {
   const supabase = useMemo(() => createClient(), [])
   const searchParams = useSearchParams()
   const [bids, setBids] = useState<Bid[]>([])
+  const [rugs, setRugs] = useState<RugImage[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
@@ -109,8 +117,11 @@ function BidsView() {
       else setBids(result.rows ?? [])
       setLoading(false)
     })
+    supabase.from('featured_products').select('id, name, image').then(({ data }) => {
+      if (active) setRugs(data ?? [])
+    })
     return () => { active = false }
-  }, [getBids])
+  }, [getBids, supabase])
 
   const selected = bids.find((b) => b.id === selectedId) ?? null
   const closeDrawer = useCallback(() => setSelectedId(null), [])
@@ -171,141 +182,100 @@ function BidsView() {
   }, [])
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl uppercase tracking-tighter text-forest">One of 1 Bids</h1>
-          <p className="mt-1 font-sans text-sm text-forest/50">
-            {bids.length} {bids.length === 1 ? 'bid' : 'bids'} across {pieces.length} {pieces.length === 1 ? 'piece' : 'pieces'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={refresh}
-          className="rounded-lg border border-forest/20 px-4 py-2 font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest transition-colors hover:bg-forest hover:text-cream"
-        >
-          ↻ Refresh
-        </button>
-      </div>
+    <>
+      <PageHead section="bids" title="One of 1 bids" actions={<RefreshButton onClick={refresh} busy={loading} />}>
+        {bids.length} {bids.length === 1 ? 'bid' : 'bids'} across {pieces.length} {pieces.length === 1 ? 'piece' : 'pieces'}.
+      </PageHead>
 
-      {/* Per-piece summary */}
-      {pieces.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {pieces.map((p) => {
-            const active = pieceFilter === p.key
-            return (
-              <button
-                type="button"
-                key={p.key}
-                onClick={() => setPieceFilter(active ? 'all' : p.key)}
-                className={`rounded-2xl border p-4 text-left transition-all ${
-                  active ? 'border-forest bg-forest text-cream' : 'border-forest/10 bg-cream text-forest hover:border-forest/30'
-                }`}
-              >
-                <span className="block truncate font-sans text-sm font-bold">{p.name}</span>
-                <span className={`mt-2 flex items-baseline justify-between gap-3 font-sans text-xs ${active ? 'text-sage' : 'text-forest/50'}`}>
-                  <span>{p.count} {p.count === 1 ? 'bid' : 'bids'}</span>
-                  <span>Highest <span className={`font-display text-xl tracking-tighter ${active ? 'text-cream' : 'text-forest'}`}>{inr(p.highest)}</span></span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div className="space-y-5">
+        {/* Each piece, with its highest bid. Choosing one narrows everything below */}
+        {pieces.length > 0 && (
+          <div role="group" aria-label="Filter by piece" className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
+            {pieces.map((p) => {
+              const active = pieceFilter === p.key
+              return (
+                <button
+                  type="button"
+                  key={p.key}
+                  aria-pressed={active}
+                  onClick={() => setPieceFilter(active ? 'all' : p.key)}
+                  className={`flex min-w-60 shrink-0 items-center gap-4 rounded-2xl p-3 pr-6 text-left font-sans transition-colors -outline-offset-2 ${
+                    active ? 'bg-forest text-cream' : 'bg-cream text-forest hover:bg-wool-white'
+                  }`}
+                >
+                  <RugPhoto src={findPhoto(rugs, p.key, p.name)} name={p.name} className="size-16" />
+                  <span className="min-w-0">
+                    <span className="block max-w-48 truncate text-sm font-semibold">{p.name}</span>
+                    <span className="mt-0.5 block font-display text-2xl leading-none tracking-tight">{inr(p.highest)}</span>
+                    <span className={`mt-1 block text-[13px] ${active ? 'text-sage' : 'text-forest/75'}`}>{p.count === 1 ? 'Only bid' : `Highest of ${p.count} bids`}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
-      {/* Status counts */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {STATUS_OPTIONS.map((status) => (
-          <button
-            type="button"
-            key={status}
-            onClick={() => setStatusFilter(statusFilter === status ? 'all' : status)}
-            className={`rounded-2xl border p-4 text-left transition-all ${
-              statusFilter === status ? 'border-forest bg-forest text-cream' : 'border-forest/10 bg-cream text-forest hover:border-forest/30'
-            }`}
-          >
-            <span className="block font-display text-3xl tracking-tighter">{statusCounts[status]}</span>
-            <span className={`mt-1 block font-sans text-[10px] font-bold uppercase tracking-[0.16em] ${
-              statusFilter === status ? 'text-sage' : 'text-forest/45'
-            }`}>{STATUS_CONFIG[status].label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <input
-          type="search"
-          placeholder="Search by name, contact, city, or notes…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 rounded-xl border border-forest/20 bg-cream px-4 py-2.5 font-sans text-sm text-deep-obsidian placeholder:text-deep-obsidian/30 focus:border-forest focus:outline-none"
-        />
-        <select
-          aria-label="Filter by piece"
-          value={pieceFilter}
-          onChange={(e) => setPieceFilter(e.target.value)}
-          className="rounded-xl border border-forest/20 bg-cream px-4 py-2.5 font-sans text-sm text-deep-obsidian focus:border-forest focus:outline-none"
-        >
-          <option value="all">All pieces</option>
-          {pieces.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-          {pieceFilter !== 'all' && !pieces.some((p) => p.key === pieceFilter) && (
-            <option value={pieceFilter}>This piece (no bids)</option>
-          )}
-        </select>
-        <select
-          aria-label="Filter by status"
+        <StatusStrip
+          label="Filter bids by status"
+          options={STATUS_OPTIONS.map((key) => ({ key, ...STATUS_CONFIG[key], count: statusCounts[key] }))}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | BidStatus)}
-          className="rounded-xl border border-forest/20 bg-cream px-4 py-2.5 font-sans text-sm text-deep-obsidian focus:border-forest focus:outline-none"
-        >
-          <option value="all">All statuses</option>
-          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>)}
-        </select>
-      </div>
+          onChange={setStatusFilter}
+        />
 
-      {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-sans text-sm text-red-700">{error}</p>
-      )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <SearchField value={search} onChange={setSearch} placeholder="Search by name, contact, city or notes" />
+          {pieceFilter !== 'all' && (
+            <button type="button" onClick={() => setPieceFilter('all')} className={buttonClass}>Show all pieces</button>
+          )}
+        </div>
 
-      <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
+        {!selected && <Notice>{error}</Notice>}
+
         {loading ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">Loading bids…</div>
+          <LoadingRows label="Loading bids" />
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">No bids found.</div>
+          pieceScoped.length === 0
+            ? <EmptyLoom title={pieceFilter === 'all' ? 'No bids yet' : 'No bids on this piece yet'}>Offers made through “Inquire to Acquire” on a One of 1 rug arrive here.</EmptyLoom>
+            : <EmptyLoom title="Nothing matches">Try another name or city, or choose All above.</EmptyLoom>
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`${panelClass} overflow-x-auto`}>
             <table className="w-full">
               <thead>
-                <tr className="border-b border-forest/10">
-                  {['Bid', 'Bidder', 'Piece', 'Status', 'Submitted', ''].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-5 py-3 text-left font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest/40">{h}</th>
-                  ))}
+                <tr>
+                  <th className={thClass}>Bidder</th>
+                  <th className={`${thClass} !text-right`}>Bid</th>
+                  <th className={`${thClass} hidden lg:table-cell`}>Piece</th>
+                  <th className={`${thClass} hidden sm:table-cell`}>Status</th>
+                  <th className={`${thClass} hidden xl:table-cell`}>Received</th>
+                  <th className={thClass}><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((b) => (
-                  <tr
-                    key={b.id}
-                    onClick={() => setSelectedId(b.id)}
-                    className="cursor-pointer border-b border-forest/5 transition-colors last:border-0 hover:bg-forest/5"
-                  >
-                    <td className="whitespace-nowrap px-5 py-4 font-display text-xl tracking-tighter text-forest">{inr(b.bid_amount_inr)}</td>
-                    <td className="max-w-60 px-5 py-4">
-                      <p className="truncate font-sans text-sm font-bold text-deep-obsidian">{b.name}</p>
-                      <p className="mt-0.5 truncate font-sans text-xs text-deep-obsidian/40">{b.contact} · {b.city_space}</p>
-                    </td>
-                    <td className="max-w-48 truncate px-5 py-4 font-sans text-sm text-deep-obsidian/70">{b.piece_name}</td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-sans text-xs font-bold ${STATUS_CONFIG[b.status].color}`}>
-                        {STATUS_CONFIG[b.status].label}
+                  <tr key={b.id} onClick={() => setSelectedId(b.id)} className={`${rowClass} cursor-pointer`}>
+                    <td className={`${tdClass} max-w-40 sm:max-w-64`}>
+                      <span className="flex items-center gap-3.5">
+                        <Monogram of={b.contact} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{b.name}</span>
+                          <span className="block truncate text-forest/75">{b.city_space}</span>
+                        </span>
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-xs text-deep-obsidian/40">{formatDate(b.created_at)}</td>
-                    <td className="whitespace-nowrap px-5 py-4 text-right">
-                      {b.comment_count > 0 && (
-                        <span className="mr-3 font-sans text-xs text-forest/50">💬 {b.comment_count}</span>
-                      )}
-                      <span className="font-sans text-xs font-bold text-forest">Open →</span>
+                    <td className={`${tdClass} whitespace-nowrap text-right`}><span className="font-display text-2xl leading-none tracking-tight">{inr(b.bid_amount_inr)}</span></td>
+                    <td className={`${tdClass} hidden max-w-48 truncate lg:table-cell`}>{b.piece_name}</td>
+                    <td className={`${tdClass} hidden sm:table-cell`}><StatusTag tone={STATUS_CONFIG[b.status].tone}>{STATUS_CONFIG[b.status].label}</StatusTag></td>
+                    <td className={`${tdClass} hidden whitespace-nowrap text-forest/75 xl:table-cell`}>{formatDate(b.created_at)}</td>
+                    <td className={`${tdClass} whitespace-nowrap text-right`}>
+                      <span className="inline-flex items-center gap-4">
+                        {b.comment_count > 0 && (
+                          <span className="hidden items-center gap-1.5 tabular-nums text-forest/80 sm:inline-flex" title={`${b.comment_count} team ${b.comment_count === 1 ? 'note' : 'notes'}`}>
+                            <MessageSquare className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                            {b.comment_count}
+                          </span>
+                        )}
+                        <button type="button" onClick={() => setSelectedId(b.id)} aria-label={`Open ${b.name}’s bid`} className={linkClass}>Open</button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -320,19 +290,21 @@ function BidsView() {
           key={selected.id}
           bid={selected}
           updating={updating}
+          error={error}
           onClose={closeDrawer}
           onStatusChange={(s) => updateStatus(selected, s)}
           onDelete={() => deleteBid(selected)}
           onCommentCount={setCommentCount}
         />
       )}
-    </div>
+    </>
   )
 }
 
 function BidDrawer({
   bid,
   updating,
+  error: bidError,
   onClose,
   onStatusChange,
   onDelete,
@@ -340,6 +312,7 @@ function BidDrawer({
 }: {
   bid: Bid
   updating: boolean
+  error: string
   onClose: () => void
   onStatusChange: (s: BidStatus) => void
   onDelete: () => void
@@ -367,17 +340,6 @@ function BidDrawer({
       })
     return () => { active = false }
   }, [supabase, bid.id])
-
-  useEffect(() => {
-    const previous = document.body.style.overflow
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
 
   async function addComment(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -415,128 +377,81 @@ function BidDrawer({
   }
 
   const href = contactHref(bid.contact)
-  const label = 'mb-2 block font-sans text-xs font-bold uppercase tracking-[0.15em] text-deep-obsidian/40'
 
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-labelledby="bid-detail-title">
-      <button type="button" aria-label="Close bid details" onClick={onClose} className="flex-1 bg-black/45" />
-      <div className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-wool-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-deep-obsidian/10 bg-wool-white px-6 py-5">
+    <Drawer section="bids" title={inr(bid.bid_amount_inr)} sub={<>{bid.name}, for {bid.piece_name}</>} onClose={onClose}>
+      {bidError && <div className="py-4"><Notice>{bidError}</Notice></div>}
+      <Part>
+        <label htmlFor="bid-status" className={labelClass}>Status</label>
+        <select
+          id="bid-status"
+          value={bid.status}
+          disabled={updating}
+          onChange={(e) => onStatusChange(e.target.value as BidStatus)}
+          className={`${inputClass} !bg-cream font-semibold`}
+        >
+          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>)}
+        </select>
+        <p className={`${hintClass} mt-2`}>{STATUS_CONFIG[bid.status].description}</p>
+      </Part>
+
+      <Part title="Bidder">
+        <div className="flex items-start gap-4">
+          <Monogram of={bid.contact} className="size-14" />
           <div className="min-w-0">
-            <p className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/45">Bid on {bid.piece_name}</p>
-            <h2 id="bid-detail-title" className="mt-1 font-display text-4xl tracking-tighter text-forest">{inr(bid.bid_amount_inr)}</h2>
-            <p className="font-sans text-sm font-bold text-deep-obsidian">{bid.name}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-deep-obsidian/40 transition-colors hover:bg-deep-obsidian/5 hover:text-deep-obsidian"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-6 px-6 py-6">
-          <div>
-            <label htmlFor="bid-status" className={label}>Status</label>
-            <select
-              id="bid-status"
-              value={bid.status}
-              disabled={updating}
-              onChange={(e) => onStatusChange(e.target.value as BidStatus)}
-              className="w-full rounded-xl border border-forest/15 bg-cream px-4 py-3 font-sans text-sm font-bold text-forest focus:border-forest focus:outline-none disabled:opacity-50"
-            >
-              {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>)}
-            </select>
-            <p className="mt-2 font-sans text-xs text-deep-obsidian/40">{STATUS_CONFIG[bid.status].description}</p>
-          </div>
-
-          <div className="rounded-2xl border border-forest/10 bg-cream p-5 space-y-3">
-            <p className={label}>Bidder</p>
-            <p className="font-sans text-sm font-bold text-deep-obsidian">{bid.name}</p>
+            <p className="font-semibold">{bid.name}</p>
             {href ? (
-              <a href={href} target="_blank" rel="noopener noreferrer" className="block break-all font-sans text-sm text-forest hover:underline">
-                {bid.contact} {href.startsWith('https://wa.me') ? '· WhatsApp ↗' : ''}
+              <a href={href} target="_blank" rel="noopener noreferrer" className={`${linkClass} break-all`}>
+                {bid.contact}{href.startsWith('https://wa.me') ? ' on WhatsApp' : ''}
               </a>
             ) : (
-              <p className="break-all font-sans text-sm text-deep-obsidian/70">{bid.contact}</p>
+              <p className="break-all">{bid.contact}</p>
             )}
-            <p className="font-sans text-sm text-deep-obsidian/70">{bid.city_space}</p>
-          </div>
-
-          <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-            <p className={label}>Spatial notes</p>
-            <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-deep-obsidian/70">
-              {bid.spatial_notes || 'No spatial notes were provided.'}
-            </p>
-          </div>
-
-          {/* Internal comments */}
-          <div>
-            <p className={label}>
-              Internal comments <span className="font-normal normal-case tracking-normal text-deep-obsidian/30">— only visible to admins</span>
-            </p>
-            {loadingComments ? (
-              <p className="font-sans text-sm text-deep-obsidian/30">Loading…</p>
-            ) : comments.length === 0 ? (
-              <p className="font-sans text-sm italic text-deep-obsidian/30">No comments yet.</p>
-            ) : (
-              <ul className="space-y-2">
-                {comments.map((c) => (
-                  <li key={c.id} className="group rounded-xl border border-forest/10 bg-cream px-4 py-3">
-                    <p className="whitespace-pre-wrap font-sans text-sm text-deep-obsidian/80">{c.body}</p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="font-sans text-[11px] text-deep-obsidian/35">
-                        {c.author_email ?? 'Admin'} · {formatDate(c.created_at)}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => deleteComment(c)}
-                        className="font-sans text-[11px] font-bold text-red-600/70 hover:text-red-700"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <form onSubmit={addComment} className="mt-3 space-y-2">
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                rows={3}
-                maxLength={2000}
-                placeholder="Add a note for the team…"
-                className="w-full resize-y rounded-xl border border-forest/15 bg-white px-4 py-3 font-sans text-sm text-deep-obsidian placeholder:text-deep-obsidian/30 focus:border-forest focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={saving || !draft.trim()}
-                className="w-full rounded-xl bg-forest py-3 font-sans text-xs font-bold uppercase tracking-[0.2em] text-cream transition-colors hover:bg-sage hover:text-forest disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving ? 'Saving…' : 'Add comment'}
-              </button>
-              {commentError && <p role="alert" className="font-sans text-xs text-red-700">{commentError}</p>}
-            </form>
-          </div>
-
-          <p className="font-sans text-xs text-deep-obsidian/35">Submitted {formatDate(bid.created_at)}</p>
-
-          <div className="border-t border-forest/10 pt-6">
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={updating}
-              className="w-full rounded-xl border border-red-200 bg-red-50 py-3 font-sans text-xs font-bold uppercase tracking-[0.2em] text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
-            >
-              Delete bid
-            </button>
+            <p>{bid.city_space}</p>
+            <p className="mt-1 text-sm text-forest/75">Bid placed {formatDate(bid.created_at)}</p>
           </div>
         </div>
-      </div>
-    </div>
+      </Part>
+
+      <Part title="About their space">
+        <p className="whitespace-pre-wrap">{bid.spatial_notes || 'They left no notes.'}</p>
+      </Part>
+
+      <Part title="Team notes">
+        <p className={hintClass}>Only admins see these.</p>
+        {loadingComments ? (
+          <p role="status" className="mt-3 text-forest/75">Loading notes…</p>
+        ) : comments.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {comments.map((c) => (
+              <li key={c.id} className="rounded-xl bg-cream px-4 py-3">
+                <p className="whitespace-pre-wrap">{c.body}</p>
+                <div className="mt-1 flex items-center justify-between gap-3 text-[13px]">
+                  <p className="min-w-0 truncate text-forest/75">{c.author_email ?? 'Admin'}, {formatDate(c.created_at)}</p>
+                  <button type="button" onClick={() => deleteComment(c)} className="-mr-2 min-h-9 px-2 font-semibold text-maroon hover:underline">Delete</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={addComment} className="mt-3 space-y-2.5">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            aria-label="New team note"
+            placeholder="Add a note for the team"
+            className={`${inputClass} resize-y !bg-cream`}
+          />
+          <button type="submit" disabled={saving || !draft.trim()} className={primaryClass}>{saving ? 'Saving…' : 'Add note'}</button>
+          <Notice>{commentError}</Notice>
+        </form>
+      </Part>
+
+      <Part>
+        <button type="button" onClick={onDelete} disabled={updating} className={dangerClass}>Delete bid</button>
+      </Part>
+    </Drawer>
   )
 }

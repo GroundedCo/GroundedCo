@@ -1,52 +1,71 @@
 import { createAnonServerClient } from '@/lib/supabase/server'
+import { DESIGN_SLUG, docFromText, isFiveHomes, readSaved, type AboutDoc } from '@/lib/about-doc'
 
-export interface AboutPageData {
-  title: string
-  content: string
-  image_url: string
-}
+export { ABOUT_ANCHORS, isFiveHomes, ROOTS_IMAGE } from '@/lib/about-doc'
 
-/** The brand's roots, redrawn at 3840px. Any other artwork uploaded in admin takes its place. */
-export const ROOTS_IMAGE = '/images/grounded-roots.webp'
-
-// The 1280px upload it was redrawn from: the same picture, too soft to show large
+// The 1280px upload the roots were redrawn from: the same picture, too soft to show large
 const SOFT_ROOTS_UPLOAD = '1795341208911-eexzlgxxwcb.jpeg'
 
-/** Places on the About page that other pages link straight to. */
-export const ABOUT_ANCHORS = {
-  making: 'making',
-  fiveHomes: '5-homes',
-  oneOfOne: 'one-of-1',
-} as const
+const FALLBACK_TITLE = 'About Us'
+const FALLBACK_TEXT =
+  'A rug is more than décor; it is a story woven in fibre, a fusion of heritage and modern design.\n\n' +
+  'To be **grounded**, you have to know who you are, where you come from, and what you are up to. ' +
+  'Every Grounded piece is made with that in mind.'
 
-const FALLBACK: AboutPageData = {
-  title: 'About Us',
-  content:
-    'A rug is more than décor; it is a story woven in fibre, a fusion of heritage and modern design.\n\n' +
-    'To be **grounded**, you have to know who you are, where you come from, and what you are up to. ' +
-    'Every Grounded piece is made with that in mind.',
-  image_url: '',
-}
+/** The saved page and the one before it. Throws when it cannot be read, so the editor never opens on a stand-in. */
+export async function loadAbout(): Promise<{ doc: AboutDoc; previous: AboutDoc | null }> {
+  const { data, error } = await createAnonServerClient()
+    .from('site_pages')
+    .select('*')
+    .in('slug', ['about', DESIGN_SLUG])
+  if (error) throw new Error(error.message)
 
-export async function getAboutPage(): Promise<AboutPageData> {
-  try {
-    const supabase = createAnonServerClient()
-    const { data, error } = await supabase
-      .from('site_pages')
-      .select('*')
-      .eq('slug', 'about')
-      .single()
+  const design = readSaved(data.find((r) => r.slug === DESIGN_SLUG)?.content)
+  if (design) return design
 
-    if (error || !data) return FALLBACK
-    return {
-      title: data.title || FALLBACK.title,
-      content: data.content?.trim() ? data.content : FALLBACK.content,
-      image_url: data.image_url?.endsWith(SOFT_ROOTS_UPLOAD) ? '' : data.image_url || '',
-    }
-  } catch {
-    return FALLBACK
+  const text = data.find((r) => r.slug === 'about')
+  const image = text?.image_url ?? ''
+  return {
+    doc: docFromText(
+      text?.title || FALLBACK_TITLE,
+      text?.content?.trim() ? text.content : FALLBACK_TEXT,
+      image.endsWith(SOFT_ROOTS_UPLOAD) ? '' : image,
+    ),
+    previous: null,
   }
 }
 
-export const isFiveHomes = (text: string) => /5\s*homes/i.test(text)
-export const isOneOfOneTitle = (text: string) => /one[\s-]of[\s-](1|one)/i.test(text)
+/** The About page for visitors. Never throws. */
+export async function getAboutDoc(): Promise<AboutDoc> {
+  try {
+    return (await loadAbout()).doc
+  } catch {
+    return docFromText(FALLBACK_TITLE, FALLBACK_TEXT, '')
+  }
+}
+
+export interface RugPhoto { name: string; url: string }
+export interface CollectionPhotos { fiveHomes?: RugPhoto; oneOfOne?: RugPhoto }
+
+/** The newest rug from each collection, to stand beside the words about it. */
+export async function getCollectionPhotos(): Promise<CollectionPhotos> {
+  try {
+    const { data } = await createAnonServerClient()
+      .from('featured_products')
+      .select('name, subtitle, image, photos, is_one_of_one')
+      .eq('is_visible', true)
+      .order('created_at', { ascending: false })
+    const rugs = data ?? []
+    // The last gallery photo is the close-up; the first carries printed captions
+    const photo = (rug: (typeof rugs)[number] | undefined) => {
+      const url = rug && (rug.photos?.at(-1) || rug.image)
+      return url ? { name: rug.name as string, url: url as string } : undefined
+    }
+    return {
+      fiveHomes: photo(rugs.find((r) => !r.is_one_of_one && isFiveHomes(r.subtitle ?? ''))),
+      oneOfOne: photo(rugs.find((r) => r.is_one_of_one)),
+    }
+  } catch {
+    return {}
+  }
+}

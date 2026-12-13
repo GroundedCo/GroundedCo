@@ -40,16 +40,25 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-olive">
-        <div className="font-sans text-forest/70">Checking credentials…</div>
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-forest text-cream">
+        <p className="font-display text-4xl uppercase tracking-tight">Grounded</p>
+        <p className="font-sans text-[15px] text-sage">Opening the workroom…</p>
       </div>
     )
   }
 
+  // The About editor shows the real page, so it needs the whole width of the window
+  if (pathname === '/admin/pages/about') return <div className="admin-frame">{children}</div>
+
+  return <AdminFrame>{children}</AdminFrame>
+}
+
+/** Sidebar and page, side by side. */
+export function AdminFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-olive">
+    <div className="admin-frame flex min-h-screen bg-olive selection:bg-forest selection:text-cream">
       <AdminSidebar />
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto pt-14 lg:pt-8">
+      <main className="min-w-0 flex-1 px-4 pb-16 pt-14 sm:px-6 lg:px-8 lg:pt-0">
         {children}
       </main>
     </div>

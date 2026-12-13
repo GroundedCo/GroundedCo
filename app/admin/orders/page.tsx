@@ -2,6 +2,16 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { Printer } from 'lucide-react'
+import Image from 'next/image'
+
+import { Monogram } from '@/components/admin/cloth'
+import { ORDER_STATUS, type OrderStatus } from '@/components/admin/order-status'
+import { findPhoto, RugPhoto, type RugImage } from '@/components/admin/RugPhoto'
+import {
+  buttonClass, dangerClass, Drawer, EmptyLoom, hintClass, inputClass, labelClass, linkClass, LoadingRows, PageHead, panelClass,
+  Part, primaryClass, RefreshButton, rowClass, SearchField, StatusStrip, StatusTag, tdClass, thClass,
+} from '@/components/admin/ui'
 
 function formatINR(paise: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -15,18 +25,12 @@ function formatDate(iso: string): string {
   })
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  paid:     'bg-green-100 text-green-700',
-  pending:  'bg-amber-100 text-amber-700',
-  failed:   'bg-red-100 text-red-700',
-  refunded: 'bg-gray-100 text-gray-600',
-}
-
 type Order = {
   id: string
   order_ref: string
   razorpay_order_id: string
   razorpay_payment_id: string
+  product_id: string | null
   product_name: string
   quantity: number
   amount_paise: number
@@ -57,11 +61,17 @@ async function loadOrders(): Promise<Order[]> {
   return data ?? []
 }
 
+async function loadRugs(): Promise<RugImage[]> {
+  const { data } = await createClient().from('featured_products').select('id, name, image')
+  return data ?? []
+}
+
 export default function AdminOrdersPage() {
+  const [rugs, setRugs] = useState<RugImage[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all')
   const [selected, setSelected] = useState<Order | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
   const [invoiceDate, setInvoiceDate] = useState('')
@@ -102,9 +112,10 @@ export default function AdminOrdersPage() {
   // First load: state is set only once the data arrives.
   useEffect(() => {
     let active = true
-    loadOrders().then(data => {
+    Promise.all([loadOrders(), loadRugs()]).then(([data, rugData]) => {
       if (!active) return
       setOrders(data)
+      setRugs(rugData)
       setLoading(false)
     })
     return () => { active = false }
@@ -128,97 +139,83 @@ export default function AdminOrdersPage() {
     setUpdating(null)
   }
 
+  const photoOf = (o: Order) => findPhoto(rugs, o.product_id, o.product_name)
+  const selectedPhoto = selected && photoOf(selected)
+
   const addressParts = (o: Order) => [
     o.address_line1, o.address_line2, o.address_city, o.address_state, o.address_pincode
   ].filter(Boolean).join(', ')
 
+  const statusOptions = (Object.keys(ORDER_STATUS) as OrderStatus[]).map(key => ({
+    key,
+    ...ORDER_STATUS[key],
+    count: orders.filter(o => o.status === key).length,
+  }))
+  const tag = (status: string) => {
+    const known = ORDER_STATUS[status as OrderStatus]
+    return <StatusTag tone={known?.tone ?? 'quiet'}>{known?.label ?? status}</StatusTag>
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-forest text-4xl uppercase tracking-tighter">Orders</h1>
-          <p className="font-sans text-forest/50 text-sm mt-1">{orders.length} total orders</p>
-        </div>
-        <button
-          onClick={fetchOrders}
-          className="font-sans text-xs font-bold tracking-[0.15em] uppercase px-4 py-2 border border-forest/20 text-forest hover:bg-forest hover:text-cream transition-colors rounded-lg"
-        >
-          ↻ Refresh
-        </button>
-      </div>
+    <>
+      <PageHead section="orders" title="Orders" actions={<RefreshButton onClick={fetchOrders} busy={loading} />}>
+        {orders.length} {orders.length === 1 ? 'order' : 'orders'} so far, newest first.
+      </PageHead>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <input
-          type="text"
-          placeholder="Search by name, email, order ref…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="flex-1 font-sans text-sm px-4 py-2.5 border border-forest/20 rounded-xl focus:outline-none focus:border-forest bg-cream text-deep-obsidian placeholder:text-deep-obsidian/30"
-        />
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="font-sans text-sm px-4 py-2.5 border border-forest/20 rounded-xl focus:outline-none focus:border-forest bg-cream text-deep-obsidian"
-        >
-          <option value="all">All Statuses</option>
-          <option value="paid">Paid</option>
-          <option value="pending">Pending</option>
-          <option value="failed">Failed</option>
-          <option value="refunded">Refunded</option>
-        </select>
-      </div>
+      <div className="space-y-5">
+        <StatusStrip label="Filter orders by status" options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
+        <SearchField value={search} onChange={setSearch} placeholder="Search by name, email, rug or order number" />
 
-      {/* Table */}
-      <div className="bg-cream rounded-2xl border border-forest/10 overflow-hidden">
         {loading ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">Loading…</div>
+          <LoadingRows label="Loading orders" />
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">No orders found.</div>
+          orders.length === 0
+            ? <EmptyLoom title="No orders yet">When a customer checks out, their order lands here with the address and invoice.</EmptyLoom>
+            : <EmptyLoom title="Nothing matches">Try another name or order number, or choose All above.</EmptyLoom>
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`${panelClass} overflow-x-auto`}>
             <table className="w-full">
               <thead>
-                <tr className="border-b border-forest/10">
-                  {['Ref', 'Product', 'Customer', 'Amount', 'Status', 'Date', 'Actions'].map(h => (
-                    <th key={h} className="text-left px-5 py-3 font-sans font-bold text-forest/40 text-xs tracking-[0.15em] uppercase whitespace-nowrap">{h}</th>
-                  ))}
+                <tr>
+                  <th className={thClass}>Customer</th>
+                  <th className={`${thClass} hidden md:table-cell`}>Rug</th>
+                  <th className={`${thClass} !text-right`}>Amount</th>
+                  <th className={`${thClass} hidden sm:table-cell`}>Status</th>
+                  <th className={`${thClass} hidden xl:table-cell`}>Placed</th>
+                  <th className={thClass}><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(o => (
-                  <tr key={o.id} className="border-b border-forest/5 last:border-0 hover:bg-forest/5 transition-colors">
-                    <td className="px-5 py-3 font-sans font-bold text-xs text-forest whitespace-nowrap">{o.order_ref}</td>
-                    <td className="px-5 py-3 font-sans text-sm text-deep-obsidian max-w-[160px] truncate">{o.product_name}</td>
-                    <td className="px-5 py-3 max-w-[160px]">
-                      <p className="font-sans text-sm text-deep-obsidian truncate">{o.customer_name || '—'}</p>
-                      <p className="font-sans text-xs text-deep-obsidian/40 truncate">{o.customer_email}</p>
-                    </td>
-                    <td className="px-5 py-3 font-sans font-bold text-sm text-deep-obsidian whitespace-nowrap">{formatINR(o.amount_paise)}</td>
-                    <td className="px-5 py-3">
-                      <span className={`font-sans font-bold text-xs px-2.5 py-1 rounded-full ${STATUS_COLORS[o.status] ?? 'bg-gray-100 text-gray-500'}`}>
-                        {o.status}
+                  <tr key={o.id} onClick={() => openOrder(o)} className={`${rowClass} cursor-pointer`}>
+                    <td className={`${tdClass} max-w-40 sm:max-w-60`}>
+                      <span className="flex items-center gap-3.5">
+                        <RugPhoto src={photoOf(o)} name={o.product_name} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{o.customer_name || 'No name given'}</span>
+                          <span className="block truncate text-forest/75">{o.order_ref}</span>
+                        </span>
                       </span>
                     </td>
-                    <td className="px-5 py-3 font-sans text-xs text-deep-obsidian/40 whitespace-nowrap">{formatDate(o.created_at)}</td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openOrder(o)}
-                          className="font-sans text-xs font-bold text-forest hover:underline whitespace-nowrap"
-                        >
-                          Details
-                        </button>
+                    <td className={`${tdClass} hidden max-w-52 truncate md:table-cell`}>{o.product_name}</td>
+                    <td className={`${tdClass} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatINR(o.amount_paise)}</td>
+                    <td className={`${tdClass} hidden sm:table-cell`}>{tag(o.status)}</td>
+                    <td className={`${tdClass} hidden whitespace-nowrap text-forest/75 xl:table-cell`}>{formatDate(o.created_at)}</td>
+                    <td className={`${tdClass} whitespace-nowrap text-right`}>
+                      <span className="inline-flex items-center gap-5">
                         <a
                           href={`/api/admin/invoice/${o.order_ref}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-sans text-xs font-bold text-muted-earth hover:underline whitespace-nowrap"
+                          onClick={e => e.stopPropagation()}
+                          className={`${linkClass} hidden lg:inline`}
                         >
                           Invoice
                         </a>
-                      </div>
+                        <button type="button" onClick={() => openOrder(o)} aria-label={`Open order ${o.order_ref}`} className={linkClass}>
+                          Open
+                        </button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -228,150 +225,90 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
-      {/* Order detail drawer */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
-          <div className="flex-1 bg-black/40" />
-          <div
-            className="w-full max-w-md bg-wool-white h-full overflow-y-auto shadow-2xl flex flex-col"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Drawer header */}
-            <div className="sticky top-0 bg-wool-white border-b border-deep-obsidian/10 px-6 py-4 flex items-center justify-between">
-              <div>
-                <p className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-forest">{selected.order_ref}</p>
-                <p className="font-display text-2xl uppercase tracking-tighter text-deep-obsidian mt-0.5">Order Detail</p>
-              </div>
-              <button onClick={() => setSelected(null)} className="w-8 h-8 flex items-center justify-center text-deep-obsidian/40 hover:text-deep-obsidian">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+        <Drawer
+          section="orders"
+          title={formatINR(selected.amount_paise)}
+          sub={<>{selected.product_name}{selected.quantity > 1 ? ` × ${selected.quantity}` : ''}<br />{selected.order_ref}</>}
+          onClose={() => setSelected(null)}
+          footer={
+            <a href={`/api/admin/invoice/${selected.order_ref}`} target="_blank" rel="noopener noreferrer" className={`${primaryClass} w-full`}>
+              <Printer className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              Open invoice to print
+            </a>
+          }
+        >
+          {selectedPhoto && (
+            <div className="relative my-5 aspect-4/3 overflow-hidden rounded-xl bg-forest/10">
+              <Image src={selectedPhoto} alt={selected.product_name} fill sizes="520px" className="object-cover" />
             </div>
+          )}
+          <Part title="Status">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {tag(selected.status)}
+              {selected.status === 'paid' && (
+                <button type="button" disabled={!!updating} onClick={() => updateStatus(selected, 'refunded')} className={dangerClass}>Mark refunded</button>
+              )}
+              {selected.status === 'pending' && (
+                <button type="button" disabled={!!updating} onClick={() => updateStatus(selected, 'failed')} className={dangerClass}>Mark failed</button>
+              )}
+            </div>
+          </Part>
 
-            <div className="flex-1 px-6 py-6 space-y-6">
-              {/* Status + change */}
-              <div>
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2">Status</p>
-                <div className="flex items-center gap-3">
-                  <span className={`font-sans font-bold text-xs px-3 py-1.5 rounded-full ${STATUS_COLORS[selected.status] ?? ''}`}>
-                    {selected.status}
-                  </span>
-                  {selected.status === 'paid' && (
-                    <button
-                      disabled={!!updating}
-                      onClick={() => updateStatus(selected, 'refunded')}
-                      className="font-sans text-xs font-bold text-red-500 hover:underline disabled:opacity-40"
-                    >
-                      Mark Refunded
-                    </button>
-                  )}
-                  {selected.status === 'pending' && (
-                    <button
-                      disabled={!!updating}
-                      onClick={() => updateStatus(selected, 'failed')}
-                      className="font-sans text-xs font-bold text-red-500 hover:underline disabled:opacity-40"
-                    >
-                      Mark Failed
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Product */}
-              <div className="bg-cream rounded-xl p-4 border border-forest/10 space-y-1">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40">Product</p>
-                <p className="font-sans font-bold text-sm text-deep-obsidian">{selected.product_name}</p>
-                <p className="font-sans text-xs text-deep-obsidian/50">Qty: {selected.quantity}</p>
-                <p className="font-sans font-bold text-sm text-forest">{formatINR(selected.amount_paise)}</p>
-              </div>
-
-              {/* Customer */}
-              <div className="bg-cream rounded-xl p-4 border border-forest/10 space-y-1">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2">Customer</p>
-                <p className="font-sans font-bold text-sm text-deep-obsidian">{selected.customer_name || '—'}</p>
-                <p className="font-sans text-sm text-deep-obsidian/70">{selected.customer_email}</p>
-                <p className="font-sans text-sm text-deep-obsidian/70">{selected.customer_phone}</p>
-              </div>
-
-              {/* Address */}
-              <div className="bg-cream rounded-xl p-4 border border-forest/10">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2">Shipping Address</p>
-                <p className="font-sans text-sm text-deep-obsidian">{addressParts(selected) || '—'}</p>
-                {selected.notes && (
-                  <p className="font-sans text-xs text-muted-earth mt-2 italic">Note: {selected.notes}</p>
-                )}
-              </div>
-
-              {/* Invoice date */}
-              <div className="bg-cream rounded-xl p-4 border border-forest/10">
-                <label
-                  htmlFor="invoice-date"
-                  className="block font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40 mb-2"
-                >
-                  Invoice Date
-                </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    id="invoice-date"
-                    type="date"
-                    value={invoiceDate}
-                    onChange={e => { setInvoiceDate(e.target.value); setDateMsg(null) }}
-                    className="font-sans text-sm px-3 py-2 border border-forest/20 rounded-lg focus:outline-none focus:border-forest bg-wool-white text-deep-obsidian"
-                  />
-                  <button
-                    disabled={savingDate || !invoiceDate || invoiceDate === (selected.invoice_date ?? toIndiaYMD(selected.created_at))}
-                    onClick={() => saveInvoiceDate(selected, invoiceDate)}
-                    className="font-sans text-xs font-bold tracking-[0.15em] uppercase px-4 py-2 bg-forest text-cream hover:bg-deep-obsidian transition-colors rounded-lg disabled:opacity-40"
-                  >
-                    {savingDate ? 'Saving…' : 'Save'}
-                  </button>
-                  {selected.invoice_date && (
-                    <button
-                      disabled={savingDate}
-                      onClick={() => saveInvoiceDate(selected, null)}
-                      className="font-sans text-xs font-bold text-deep-obsidian/50 hover:underline disabled:opacity-40"
-                    >
-                      Use order date
-                    </button>
-                  )}
-                </div>
-                <p className="font-sans text-xs text-deep-obsidian/40 mt-2">
-                  {dateMsg ?? (selected.invoice_date ? 'Custom date set for this invoice.' : 'Defaults to the date the order was placed.')}
-                </p>
-              </div>
-
-              {/* Payment IDs */}
-              <div className="bg-cream rounded-xl p-4 border border-forest/10 space-y-2">
-                <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/40">Payment Info</p>
-                <div>
-                  <p className="font-sans text-xs text-deep-obsidian/40">Razorpay Order ID</p>
-                  <p className="font-mono text-xs text-deep-obsidian break-all">{selected.razorpay_order_id}</p>
-                </div>
-                {selected.razorpay_payment_id && (
-                  <div>
-                    <p className="font-sans text-xs text-deep-obsidian/40">Razorpay Payment ID</p>
-                    <p className="font-mono text-xs text-deep-obsidian break-all">{selected.razorpay_payment_id}</p>
-                  </div>
-                )}
-                <p className="font-sans text-xs text-deep-obsidian/30">{formatDate(selected.created_at)}</p>
+          <Part title="Customer">
+            <div className="flex items-start gap-4">
+              <Monogram of={selected.customer_email || selected.customer_name || selected.id} className="size-14" />
+              <div className="min-w-0">
+                <p className="font-semibold">{selected.customer_name || 'No name given'}</p>
+                {selected.customer_email && <a href={`mailto:${selected.customer_email}`} className={`${linkClass} block break-all`}>{selected.customer_email}</a>}
+                {selected.customer_phone && <a href={`tel:${selected.customer_phone}`} className={`${linkClass} block`}>{selected.customer_phone}</a>}
               </div>
             </div>
+          </Part>
 
-            {/* Drawer footer */}
-            <div className="sticky bottom-0 bg-wool-white border-t border-deep-obsidian/10 px-6 py-4">
-              <a
-                href={`/api/admin/invoice/${selected.order_ref}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block w-full text-center font-sans text-xs font-bold tracking-[0.2em] uppercase bg-forest text-cream px-6 py-3 hover:bg-deep-obsidian transition-colors duration-200"
+          <Part title="Send to">
+            <p>{addressParts(selected) || 'No address given'}</p>
+            {selected.notes && <p className="mt-2 rounded-lg bg-olive px-3 py-2">Customer&rsquo;s note: {selected.notes}</p>}
+          </Part>
+
+          <Part>
+            <label htmlFor="invoice-date" className={labelClass}>Invoice date</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="invoice-date"
+                type="date"
+                value={invoiceDate}
+                onChange={e => { setInvoiceDate(e.target.value); setDateMsg(null) }}
+                className={`${inputClass} !w-auto !bg-cream`}
+              />
+              <button
+                type="button"
+                disabled={savingDate || !invoiceDate || invoiceDate === (selected.invoice_date ?? toIndiaYMD(selected.created_at))}
+                onClick={() => saveInvoiceDate(selected, invoiceDate)}
+                className={primaryClass}
               >
-                Download / Print Invoice
-              </a>
+                {savingDate ? 'Saving…' : 'Save date'}
+              </button>
+              {selected.invoice_date && (
+                <button type="button" disabled={savingDate} onClick={() => saveInvoiceDate(selected, null)} className={buttonClass}>Use order date</button>
+              )}
             </div>
-          </div>
-        </div>
+            <p role="status" className={`${hintClass} mt-2`}>
+              {dateMsg ?? (selected.invoice_date ? 'This invoice has its own date.' : 'The invoice uses the date the order was placed.')}
+            </p>
+          </Part>
+
+          <Part title="Payment">
+            <p>Placed {formatDate(selected.created_at)}</p>
+            <dl className="mt-2 space-y-1.5 text-sm">
+              <div><dt className="text-forest/75">Razorpay order</dt><dd className="break-all font-mono">{selected.razorpay_order_id}</dd></div>
+              {selected.razorpay_payment_id && (
+                <div><dt className="text-forest/75">Razorpay payment</dt><dd className="break-all font-mono">{selected.razorpay_payment_id}</dd></div>
+              )}
+            </dl>
+          </Part>
+        </Drawer>
       )}
-    </div>
+    </>
   )
 }

@@ -2,7 +2,13 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Mail, Phone } from 'lucide-react'
 
+import { Monogram } from '@/components/admin/cloth'
+import {
+  buttonClass, Drawer, EmptyLoom, hintClass, inputClass, labelClass, LoadingRows, Notice, PageHead, panelClass,
+  Part, primaryClass, RefreshButton, SearchField, StatusStrip, StatusTag, type Tone,
+} from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/client'
 
 type ConsultationStatus = 'pending' | 'contacted' | 'follow_up' | 'converted' | 'closed'
@@ -19,31 +25,31 @@ interface Consultation {
   created_at: string
 }
 
-const STATUS_CONFIG: Record<ConsultationStatus, { label: string; description: string; color: string }> = {
+const STATUS_CONFIG: Record<ConsultationStatus, { label: string; description: string; tone: Tone }> = {
   pending: {
     label: 'Pending',
     description: 'Awaiting the first response',
-    color: 'bg-amber-100 text-amber-700',
+    tone: 'waiting',
   },
   contacted: {
     label: 'Contacted',
     description: 'Initial contact has been made',
-    color: 'bg-blue-100 text-blue-700',
+    tone: 'talking',
   },
   follow_up: {
     label: 'Follow-up',
     description: 'Needs another conversation',
-    color: 'bg-purple-100 text-purple-700',
+    tone: 'warm',
   },
   converted: {
     label: 'Converted',
     description: 'Consultation became a sale',
-    color: 'bg-green-100 text-green-700',
+    tone: 'done',
   },
   closed: {
     label: 'Closed',
     description: 'No further action required',
-    color: 'bg-gray-100 text-gray-600',
+    tone: 'quiet',
   },
 }
 
@@ -118,21 +124,6 @@ export default function AdminConsultationsPage() {
     return () => { active = false }
   }, [getConsultations])
 
-  useEffect(() => {
-    if (!selected) return
-    const previousOverflow = document.body.style.overflow
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelected(null)
-    }
-
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [selected])
-
   const filtered = consultations.filter(consultation => {
     const matchesStatus = statusFilter === 'all' || consultation.status === statusFilter
     const query = search.trim().toLowerCase()
@@ -174,199 +165,110 @@ export default function AdminConsultationsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl uppercase tracking-tighter text-forest">Consultations</h1>
-          <p className="mt-1 font-sans text-sm text-forest/50">
-            {consultations.length} consultation {consultations.length === 1 ? 'request' : 'requests'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setLoading(true)
-            setError('')
-            fetchConsultations()
-          }}
-          className="rounded-lg border border-forest/20 px-4 py-2 font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest transition-colors hover:bg-forest hover:text-cream"
-        >
-          ↻ Refresh
-        </button>
-      </div>
+    <>
+      <PageHead
+        section="consultations"
+        title="Consultations"
+        actions={
+          <RefreshButton
+            busy={loading}
+            onClick={() => {
+              setLoading(true)
+              setError('')
+              fetchConsultations()
+            }}
+          />
+        }
+      >
+        {consultations.length} {consultations.length === 1 ? 'person has' : 'people have'} asked for help choosing a rug.
+      </PageHead>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {STATUS_OPTIONS.map(status => (
-          <button
-            type="button"
-            key={status}
-            onClick={() => setStatusFilter(statusFilter === status ? 'all' : status)}
-            className={`rounded-2xl border p-4 text-left transition-all ${
-              statusFilter === status
-                ? 'border-forest bg-forest text-cream'
-                : 'border-forest/10 bg-cream text-forest hover:border-forest/30'
-            }`}
-          >
-            <span className="block font-display text-3xl tracking-tighter">{statusCounts[status]}</span>
-            <span className={`mt-1 block font-sans text-[10px] font-bold uppercase tracking-[0.16em] ${
-              statusFilter === status ? 'text-sage' : 'text-forest/45'
-            }`}>{STATUS_CONFIG[status].label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <input
-          type="search"
-          placeholder="Search by name, mobile, email, or notes…"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          className="flex-1 rounded-xl border border-forest/20 bg-cream px-4 py-2.5 font-sans text-sm text-deep-obsidian placeholder:text-deep-obsidian/30 focus:border-forest focus:outline-none"
-        />
-        <select
-          aria-label="Filter consultations by status"
+      <div className="space-y-5">
+        <StatusStrip
+          label="Filter consultations by status"
+          options={STATUS_OPTIONS.map(key => ({ key, ...STATUS_CONFIG[key], count: statusCounts[key] }))}
           value={statusFilter}
-          onChange={event => setStatusFilter(event.target.value as 'all' | ConsultationStatus)}
-          className="rounded-xl border border-forest/20 bg-cream px-4 py-2.5 font-sans text-sm text-deep-obsidian focus:border-forest focus:outline-none"
-        >
-          <option value="all">All statuses</option>
-          {STATUS_OPTIONS.map(status => (
-            <option key={status} value={status}>{STATUS_CONFIG[status].label}</option>
-          ))}
-        </select>
-      </div>
+          onChange={setStatusFilter}
+        />
+        <SearchField value={search} onChange={setSearch} placeholder="Search by name, mobile, email or notes" />
+        {!selected && <Notice>{error}</Notice>}
 
-      {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-sans text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
         {loading ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">Loading consultations…</div>
+          <LoadingRows label="Loading consultations" />
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center font-sans text-sm text-deep-obsidian/30">No consultations found.</div>
+          consultations.length === 0
+            ? <EmptyLoom title="No requests yet">When someone fills in the Consult page, their room and notes show up here.</EmptyLoom>
+            : <EmptyLoom title="Nothing matches">Try another name or number, or choose All above.</EmptyLoom>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-forest/10">
-                  {['Customer', 'Contact', 'Status', 'Submitted', 'Action'].map(heading => (
-                    <th key={heading} className="whitespace-nowrap px-5 py-3 text-left font-sans text-xs font-bold uppercase tracking-[0.15em] text-forest/40">
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(consultation => (
-                  <tr key={consultation.id} className="border-b border-forest/5 transition-colors last:border-0 hover:bg-forest/5">
-                    <td className="max-w-60 px-5 py-4">
-                      <p className="truncate font-sans text-sm font-bold text-deep-obsidian">{consultation.name}</p>
-                      <p className="mt-0.5 truncate font-sans text-xs text-deep-obsidian/40">
-                        {consultation.notes || 'No additional notes'}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <a href={`tel:${consultation.mobile_number}`} className="block whitespace-nowrap font-sans text-sm text-deep-obsidian hover:text-forest">
-                        {consultation.mobile_number}
-                      </a>
-                      <p className="mt-0.5 max-w-52 truncate font-sans text-xs text-deep-obsidian/40">{consultation.email || 'No email'}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-sans text-xs font-bold ${STATUS_CONFIG[consultation.status].color}`}>
-                        {STATUS_CONFIG[consultation.status].label}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-sans text-xs text-deep-obsidian/40">{formatDate(consultation.created_at)}</td>
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() => setSelected(consultation)}
-                        className="font-sans text-xs font-bold text-forest hover:underline"
-                      >
-                        View details
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {filtered.map(consultation => (
+              <li key={consultation.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(consultation)}
+                  className={`${panelClass} group flex h-full w-full items-stretch overflow-hidden text-left transition-colors hover:bg-wool-white`}
+                >
+                  <span className="relative block w-28 shrink-0 overflow-hidden bg-forest/10 sm:w-36">
+                    {consultation.image_url
+                      ? <Image src={consultation.image_url} alt="" fill unoptimized sizes="144px" className="object-cover transition-transform duration-500 ease-out group-hover:scale-105" />
+                      : <Monogram of={consultation.mobile_number || consultation.name} className="absolute inset-0 size-full" />}
+                  </span>
+                  <span className="flex min-h-40 min-w-0 flex-1 flex-col p-4 font-sans sm:p-5">
+                    <span className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="min-w-0 truncate text-lg font-semibold leading-tight text-forest">{consultation.name}</span>
+                      <StatusTag tone={STATUS_CONFIG[consultation.status].tone}>{STATUS_CONFIG[consultation.status].label}</StatusTag>
+                    </span>
+                    <span className="mt-1 text-sm text-forest/80">{consultation.mobile_number}</span>
+                    <span className="mt-2 line-clamp-2 text-[15px] leading-snug text-forest">{consultation.notes || 'No notes left.'}</span>
+                    <span className="mt-auto pt-3 text-[13px] text-forest/75">{formatDate(consultation.created_at)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-labelledby="consultation-detail-title">
-          <button
-            type="button"
-            aria-label="Close consultation details"
-            onClick={() => setSelected(null)}
-            className="flex-1 bg-black/45"
-          />
-          <div className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-wool-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-start justify-between border-b border-deep-obsidian/10 bg-wool-white px-6 py-5">
-              <div>
-                <p className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-forest/45">Consultation request</p>
-                <h2 id="consultation-detail-title" className="mt-1 font-display text-3xl uppercase tracking-tighter text-deep-obsidian">{selected.name}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-deep-obsidian/40 transition-colors hover:bg-deep-obsidian/5 hover:text-deep-obsidian"
-              >
-                ✕
-              </button>
+        <Drawer section="consultations" title={selected.name} sub={`Asked on ${formatDate(selected.created_at)}`} onClose={() => setSelected(null)}>
+          {error && <div className="py-4"><Notice>{error}</Notice></div>}
+          <Part>
+            <label htmlFor="consultation-status" className={labelClass}>Status</label>
+            <select
+              id="consultation-status"
+              value={selected.status}
+              disabled={updating === selected.id}
+              onChange={event => updateStatus(selected, event.target.value as ConsultationStatus)}
+              className={`${inputClass} !bg-cream font-semibold`}
+            >
+              {STATUS_OPTIONS.map(status => (
+                <option key={status} value={status}>{STATUS_CONFIG[status].label}</option>
+              ))}
+            </select>
+            <p className={`${hintClass} mt-2`}>{STATUS_CONFIG[selected.status].description}</p>
+          </Part>
+
+          {selected.image_url && (
+            <Part title="Their space">
+              <a href={selected.image_url} target="_blank" rel="noopener noreferrer" className="group relative mt-1 block aspect-[4/3] overflow-hidden rounded-lg bg-forest/10">
+                <Image src={selected.image_url} alt={`Reference shared by ${selected.name}`} fill unoptimized className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]" sizes="(max-width: 576px) 100vw, 576px" />
+                <span className="absolute bottom-3 right-3 rounded-full bg-cream px-3.5 py-1.5 text-sm font-semibold text-forest">Open full photo</span>
+              </a>
+            </Part>
+          )}
+
+          <Part title="Their notes">
+            <p className="whitespace-pre-wrap">{selected.notes || 'No notes left.'}</p>
+          </Part>
+
+          <Part title="Get in touch">
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a href={`tel:${selected.mobile_number}`} className={primaryClass}><Phone className="size-4" strokeWidth={1.75} aria-hidden="true" />{selected.mobile_number}</a>
+              {selected.email && <a href={`mailto:${selected.email}`} className={`${buttonClass} max-w-full`}><Mail className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{selected.email}</span></a>}
             </div>
-
-            <div className="flex-1 space-y-6 px-6 py-6">
-              <div>
-                <label htmlFor="consultation-status" className="mb-2 block font-sans text-xs font-bold uppercase tracking-[0.15em] text-deep-obsidian/40">
-                  Status
-                </label>
-                <select
-                  id="consultation-status"
-                  value={selected.status}
-                  disabled={updating === selected.id}
-                  onChange={event => updateStatus(selected, event.target.value as ConsultationStatus)}
-                  className="w-full rounded-xl border border-forest/15 bg-cream px-4 py-3 font-sans text-sm font-bold text-forest focus:border-forest focus:outline-none disabled:opacity-50"
-                >
-                  {STATUS_OPTIONS.map(status => (
-                    <option key={status} value={status}>{STATUS_CONFIG[status].label}</option>
-                  ))}
-                </select>
-                <p className="mt-2 font-sans text-xs text-deep-obsidian/40">{STATUS_CONFIG[selected.status].description}</p>
-              </div>
-
-              {selected.image_url && (
-                <div>
-                  <p className="mb-2 font-sans text-xs font-bold uppercase tracking-[0.15em] text-deep-obsidian/40">Shared image</p>
-                  <a href={selected.image_url} target="_blank" rel="noopener noreferrer" className="group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-forest/10 bg-cream">
-                    <Image src={selected.image_url} alt={`Reference shared by ${selected.name}`} fill unoptimized className="object-cover transition-transform duration-500 group-hover:scale-[1.02]" sizes="(max-width: 512px) 100vw, 512px" />
-                    <span className="absolute bottom-3 right-3 rounded-full bg-forest/90 px-3 py-1.5 font-sans text-[10px] font-bold uppercase tracking-[0.15em] text-cream">Open full image ↗</span>
-                  </a>
-                </div>
-              )}
-
-              <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-                <p className="mb-3 font-sans text-xs font-bold uppercase tracking-[0.15em] text-deep-obsidian/40">Contact</p>
-                <p className="font-sans text-sm font-bold text-deep-obsidian">{selected.name}</p>
-                <a href={`tel:${selected.mobile_number}`} className="mt-2 block font-sans text-sm text-forest hover:underline">{selected.mobile_number}</a>
-                {selected.email && <a href={`mailto:${selected.email}`} className="mt-1 block break-all font-sans text-sm text-forest hover:underline">{selected.email}</a>}
-              </div>
-
-              <div className="rounded-2xl border border-forest/10 bg-cream p-5">
-                <p className="mb-3 font-sans text-xs font-bold uppercase tracking-[0.15em] text-deep-obsidian/40">Notes</p>
-                <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-deep-obsidian/70">{selected.notes || 'No additional notes were provided.'}</p>
-              </div>
-
-              <p className="font-sans text-xs text-deep-obsidian/35">Submitted {formatDate(selected.created_at)}</p>
-            </div>
-          </div>
-        </div>
+          </Part>
+        </Drawer>
       )}
-    </div>
+    </>
   )
 }

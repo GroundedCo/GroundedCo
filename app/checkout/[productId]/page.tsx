@@ -8,6 +8,7 @@ import AnimatedPrice from '@/components/AnimatedPrice'
 import CareGuideClient from '@/components/CareGuideClient'
 import HowItsMade from '@/components/HowItsMade'
 import JsonLd from '@/components/JsonLd'
+import LooseThread from '@/components/LooseThread'
 import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 import { isRugSearchable, rugJsonLd, rugMetadata } from '@/lib/seo'
@@ -35,7 +36,7 @@ export default async function CheckoutPage({
   }
 
   return (
-    <main className="min-h-screen bg-cream relative overflow-hidden">
+    <main className="min-h-screen bg-cream relative overflow-clip">
       {isRugSearchable(product) && <JsonLd data={rugJsonLd(product)} />}
       {/* Animated green lines background */}
       <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
@@ -66,10 +67,10 @@ export default async function CheckoutPage({
       <PageBar label="Back to Home" />
 
       {/* Hero product section */}
-      <section className="max-w-7xl mx-auto px-6 md:px-16 pt-12 pb-20">
+      <section className="max-w-7xl mx-auto px-6 md:px-16 pt-12 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
           {/* Left: Product image slideshow + Care Guide */}
-          <div className="space-y-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <ImageSlideshow
               images={[product.image, ...(product.photos ?? [])]}
               alt={product.name}
@@ -94,6 +95,12 @@ export default async function CheckoutPage({
                 </svg>
                 <span className="font-sans text-xs tracking-wider uppercase font-bold">Free Shipping</span>
               </div>
+            </div>
+
+            {/* What is left of the column under a longer right side. The thread runs on between
+                the two columns and drops into the delivery banner */}
+            <div className="thread-room relative hidden min-h-0 flex-1 lg:block">
+              <LooseThread shape="drop" className="absolute -right-10 -bottom-21 h-[min(calc(100%+5rem),23rem)] w-auto max-w-none" />
             </div>
           </div>
 
@@ -144,10 +151,11 @@ export default async function CheckoutPage({
             </div>
           </div>
         </div>
+        <LooseThread shape="dropShort" className="relative left-1/2 block h-31 w-97.5 max-w-none -translate-x-1/2 lg:hidden" />
       </section>
 
       {/* Bottom delivery banner */}
-      <section className="bg-forest py-20 text-cream rounded-[3.5rem] mx-4 mb-8 shadow-2xl">
+      <section className="relative bg-forest py-20 text-cream rounded-[3.5rem] mx-4 mb-8 shadow-2xl">
         <div className="max-w-7xl mx-auto px-6 md:px-16 flex justify-center">
           <div className="max-w-lg text-center">
             <div className="text-sage mb-4 flex justify-center">

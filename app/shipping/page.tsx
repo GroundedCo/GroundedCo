@@ -1,4 +1,5 @@
 import { createAnonServerClient } from '@/lib/supabase/server'
+import LooseThread from '@/components/LooseThread'
 import PageBar from '@/components/PageBar'
 import SubFooter from '@/components/SubFooter'
 
@@ -71,16 +72,18 @@ export default async function ShippingPage() {
   const hasSections = sections.some((s) => s.heading)
 
   return (
-    <main className="min-h-screen bg-cream">
+    <main className="min-h-screen overflow-x-clip bg-cream">
       <PageBar />
 
       {/* Header */}
-      <section className="max-w-4xl mx-auto px-6 md:px-12 pt-20 pb-12">
+      <section className="relative max-w-4xl mx-auto px-6 md:px-12 pt-20 pb-12">
         <p className="font-sans font-bold text-forest/75 text-xs tracking-[0.25em] uppercase mb-4">Delivery</p>
         <h1 className="font-display text-forest text-5xl sm:text-7xl uppercase tracking-tighter leading-none mb-6">
           {page.title}
         </h1>
         <p className="font-sans text-forest/75 text-sm">Last updated: {updatedDate}</p>
+        {/* In from the right, down to the end of the rule */}
+        <LooseThread shape="drop" onLoad className="absolute right-12 bottom-0 hidden h-52 w-auto max-w-none origin-right -scale-x-100 xl:block" />
       </section>
 
       <div className="max-w-4xl mx-auto px-6 md:px-12">

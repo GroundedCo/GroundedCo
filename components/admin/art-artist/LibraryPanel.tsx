@@ -2,9 +2,12 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 
 import ImageUpload from '@/components/admin/ImageUpload'
-import { buttonClass, ErrorBox, inputClass, labelClass, primaryClass } from '@/components/admin/studio/common'
+import { Monogram } from '@/components/admin/cloth'
+import { ErrorBox } from '@/components/admin/studio/common'
+import { buttonClass, dangerClass, EmptyLoom, headingClass, hintClass, inputClass, labelClass, LoadingRows, panelClass, primaryClass } from '@/components/admin/ui'
 import { DEFAULT_ART_TEXT, defaultArtisanText } from '@/lib/art-artist'
 import { createClient } from '@/lib/supabase/client'
 
@@ -135,15 +138,15 @@ export default function LibraryPanel({ kind }: { kind: keyof typeof KINDS }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-sans text-sm text-forest/70">
+        <p className="font-sans text-[15px] text-forest/80">
           {rows.length} {rows.length === 1 ? noun : `${noun}s`} saved
         </p>
-        <button type="button" onClick={() => { setError(''); setDraft({ ...EMPTY }) }} className={primaryClass}>+ Add {noun}</button>
+        <button type="button" onClick={() => { setError(''); setDraft({ ...EMPTY }) }} className={primaryClass}><Plus className="size-4" strokeWidth={2} aria-hidden="true" />Add {noun}</button>
       </div>
 
       {draft && (
-        <div className="rounded-2xl border border-forest/15 bg-wool-white p-5 sm:p-6">
-          <h2 className="mb-5 font-display text-2xl uppercase tracking-tighter text-forest">{draft.id ? `Edit ${noun}` : `New ${noun}`}</h2>
+        <div className={`${panelClass} p-5 sm:p-6`}>
+          <h2 className={`${headingClass} mb-5`}>{draft.id ? `Edit ${noun}` : `New ${noun}`}</h2>
 
           {kind === 'carpets' && !draft.id && shopRugs.length > 0 && (
             <div className="mb-5">
@@ -163,7 +166,7 @@ export default function LibraryPanel({ kind }: { kind: keyof typeof KINDS }) {
             </div>
           )}
 
-          <div className="grid gap-6 md:grid-cols-[15rem_1fr]">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[15rem_1fr]">
             <div>
               <p className={labelClass}>{photoLabel}</p>
               <ImageUpload
@@ -173,10 +176,10 @@ export default function LibraryPanel({ kind }: { kind: keyof typeof KINDS }) {
                 aspect={aspect}
                 onUpload={(url) => change({ photo_url: url })}
               />
-              <p className="mt-2 font-sans text-xs leading-relaxed text-forest/70">{photoHint}</p>
+              <p className={`${hintClass} mt-2`}>{photoHint}</p>
             </div>
             <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="library-name" className={labelClass}>Name</label>
                   <input id="library-name" value={draft.name} maxLength={120} placeholder={namePlaceholder} onChange={(e) => change({ name: e.target.value })} className={inputClass} />
@@ -203,7 +206,7 @@ export default function LibraryPanel({ kind }: { kind: keyof typeof KINDS }) {
                   onChange={(e) => change({ description: e.target.value })}
                   className={inputClass}
                 />
-                <p className="mt-1.5 font-sans text-xs text-forest/70">Leave blank to use the standard line shown in the box.</p>
+                <p className={`${hintClass} mt-1.5`}>Leave blank to use the standard line shown in the box.</p>
               </div>
             </div>
           </div>
@@ -220,36 +223,36 @@ export default function LibraryPanel({ kind }: { kind: keyof typeof KINDS }) {
 
       {!draft && <ErrorBox message={error} />}
 
-      <div className="overflow-hidden rounded-2xl border border-forest/10 bg-cream">
-        {loading || rows.length === 0 ? (
-          <p className="px-6 py-14 text-center font-sans text-sm text-forest/70">
-            {loading ? 'Loading…' : `No ${noun}s yet. Add the first one above.`}
-          </p>
-        ) : (
-          <ul className="divide-y divide-forest/10">
-            {rows.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-forest/10">
-                  {row.photo_url && <Image src={row.photo_url} alt="" fill sizes="56px" className="object-cover" />}
-                </span>
-                <div className="min-w-40 flex-1">
-                  <p className="font-sans text-sm font-bold text-deep-obsidian">
-                    {row.name}
-                    {row.name_ml && <span lang="ml" className="font-normal text-forest/75"> · {row.name_ml}</span>}
-                  </p>
-                  {row.years_at_loom ? (
-                    <p className="font-sans text-xs text-forest/70">{row.years_at_loom} {row.years_at_loom === 1 ? 'year' : 'years'} at the loom</p>
-                  ) : null}
-                </div>
-                <div className="flex gap-2">
+      {loading ? (
+        <LoadingRows label={`Loading ${noun}s`} />
+      ) : rows.length === 0 ? (
+        <EmptyLoom title={`No ${noun}s yet`}>Add the first one, then pair {kind === 'artisans' ? 'them with a carpet' : 'it with its artisan'} under “On display”.</EmptyLoom>
+      ) : (
+        <ul className={`grid gap-5 ${kind === 'artisans' ? 'grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+          {rows.map((row) => (
+            <li key={row.id} className={`${panelClass} flex flex-col overflow-hidden font-sans text-forest`}>
+              <button type="button" onClick={() => edit(row)} aria-label={`Edit ${row.name}`} className="relative block w-full overflow-hidden bg-forest/10 -outline-offset-4" style={{ aspectRatio: aspect }}>
+                {row.photo_url
+                  ? <Image src={row.photo_url} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
+                  : <Monogram of={row.name} className="absolute inset-0 size-full" />}
+              </button>
+              <div className="flex flex-1 flex-col p-4">
+                <p className="text-[15px] font-semibold leading-snug">
+                  {row.name}
+                  {row.name_ml && <span lang="ml" className="block font-normal text-forest/80">{row.name_ml}</span>}
+                </p>
+                {row.years_at_loom ? (
+                  <p className="text-sm text-forest/75">{row.years_at_loom} {row.years_at_loom === 1 ? 'year' : 'years'} at the loom</p>
+                ) : null}
+                <div className="mt-auto flex flex-wrap gap-2 pt-3">
                   <button type="button" onClick={() => edit(row)} className={buttonClass}>Edit</button>
-                  <button type="button" onClick={() => remove(row)} className={`${buttonClass} hover:!bg-red-600`}>Delete</button>
+                  <button type="button" onClick={() => remove(row)} className={dangerClass}>Delete</button>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
