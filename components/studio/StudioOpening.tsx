@@ -187,12 +187,17 @@ export default function StudioOpening({ templates, steps, initialId, firstWay, o
           </div>
 
           <h3 className="mt-16 font-display text-3xl uppercase leading-[0.95] tracking-tighter md:mt-24 md:text-5xl">Or pick one of our {templates.length} patterns</h3>
-          <ul className="mt-8 grid gap-7 sm:grid-cols-2 md:mt-12 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+          {/* Side by side, each rug is as wide as its own shape asks, so a row of them shares one height */}
+          <ul className="mt-8 grid gap-7 [--rug-height:26rem] [--rug-max:46rem] sm:flex sm:flex-wrap sm:gap-x-8 sm:gap-y-14 md:mt-12 md:[--rug-height:28rem] lg:[--rug-height:19rem] lg:[--rug-max:27rem]">
             {templates.map(t => (
-              <li key={t.id}>
+              <li
+                key={t.id}
+                style={{ '--ratio': cardOf(t).ratio } as CSSProperties}
+                className="min-w-0 sm:max-w-[calc(var(--ratio)*var(--rug-max))] sm:flex-[var(--ratio)_1_calc(var(--ratio)*var(--rug-height))]"
+              >
                 <button type="button" onClick={() => onStart(t, 0)} className="group flex w-full items-center gap-5 text-left sm:block">
-                  <span className="flex w-24 shrink-0 items-end sm:aspect-[5/9] sm:w-full">
-                    <RugPicture src={cardOf(t).src} className="w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:-translate-y-2" />
+                  <span className="block w-24 shrink-0 sm:w-full">
+                    <RugPicture src={cardOf(t).src} className="block aspect-[var(--ratio)] w-full outline-2 outline-offset-4 outline-transparent transition-[outline-color] duration-300 group-hover:outline-forest/40" />
                   </span>
                   <span className="block sm:mt-5">
                     <span className="block font-display text-2xl uppercase leading-none tracking-tighter">{t.name}</span>
