@@ -211,6 +211,154 @@
   }
 }
 
+/* ─── Studio opening ────────────────────────────────── */
+/* The home page's pasture with the chosen rug lying on it. Upright, the two
+   lines of the headline fill the width above a rug lying lengthways. */
+.studio-scene {
+  container-type: size;
+}
+
+.studio-stage {
+  --w: max(228cqw, 100cqh / 0.742); /* the photo's width */
+  --fit: min(90cqw, 75cqh);
+  --lead: clamp(1.5rem, 7.5cqh, 2.75rem);
+  --rug: 90cqw;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--lead);
+}
+
+.studio-ground {
+  position: absolute;
+  top: var(--top, 0px);
+  left: 50%;
+  width: var(--w);
+  max-width: none;
+  height: auto;
+  transform: translateX(-49.85%); /* the worn patch sits a hair left of centre */
+}
+
+.studio-sheep {
+  display: none;
+  pointer-events: none;
+}
+
+/* Each line is trimmed to its capitals, which fill 6.5% to 92.5% of it */
+.studio-title {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--fit) * 0.05);
+}
+
+.studio-title > span {
+  display: flex;
+  gap: 0.22em;
+  height: 0.86em;
+  font-size: calc(var(--fit) / 4.26);
+}
+
+.studio-title > span:last-child {
+  font-size: calc(var(--fit) / 4.15);
+}
+
+.studio-title > span > * {
+  margin-top: -0.065em;
+  height: 1em;
+}
+
+.studio-rugs {
+  position: relative;
+  width: var(--rug);
+  margin-top: calc(var(--fit) * 0.06);
+}
+
+.studio-rug {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: var(--ratio);
+  box-shadow: 0 0.6rem 1rem rgb(26 23 20 / 0.5);
+}
+
+.studio-rug > :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Shown only while the next rug unrolls over it */
+.studio-rug-old {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-rug-new {
+    animation: studio-unroll 0.9s cubic-bezier(0.45, 0, 0.15, 1) both;
+  }
+
+  .studio-rug-old {
+    display: block;
+  }
+}
+
+@keyframes studio-unroll {
+  from { clip-path: inset(-2% -5% 100%); }
+  to { clip-path: inset(-2% -5% -8%); }
+}
+
+@media (min-width: 768px) {
+  .studio-stage {
+    --lead: 6rem; /* clears the dock, which sits at the top from here up */
+  }
+}
+
+/* Wide: one line painted across the field, the rug turned on its side, and the
+   sheep at its corners. All of it is placed as a share of the photo's width. */
+@media (min-aspect-ratio: 6/5) {
+  .studio-stage {
+    --w: max(100.4cqw, (100cqh - 92px) / 0.571); /* the extra covers the nudge to centre */
+    --top: min(0px, 92px - 0.171 * var(--w));
+    --lead: calc(var(--top) + 0.171 * var(--w));
+    --rug: calc(0.572 * var(--w));
+  }
+
+  .studio-title {
+    flex-direction: row;
+    gap: 0.22em;
+    font-size: calc(0.917 * var(--w) / 8.63);
+  }
+
+  .studio-title > span,
+  .studio-title > span:last-child {
+    font-size: 1em;
+  }
+
+  .studio-rugs {
+    margin-top: calc(0.0186 * var(--w));
+  }
+
+  .studio-rug {
+    aspect-ratio: calc(1 / var(--ratio));
+  }
+
+  .studio-rug > :is(img, canvas) {
+    inset: 50% auto auto 50%;
+    width: calc(var(--rug) * var(--ratio));
+    max-width: none;
+    height: var(--rug);
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .studio-sheep {
+    display: block;
+  }
+}
+
 /* ─── Real Homes showcase ───────────────────────────── */
 /* Each pair settles in with a fade and a 10px upward drift; the second card
    trails the first. Leaving, a pair only fades, then drops its drift and

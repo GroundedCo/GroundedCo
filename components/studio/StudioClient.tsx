@@ -2,13 +2,16 @@
 
 import Link from 'next/link'
 
+import GroundedPalettes from '@/components/studio/GroundedPalettes'
 import PhotoTracer from '@/components/studio/PhotoTracer'
 import RugAR from '@/components/studio/RugAR'
+import StudioOpening from '@/components/studio/StudioOpening'
 import type { PhotoTraceResult } from '@/lib/studio/photo'
 import ThreadStepper from '@/components/ui/thread-stepper'
 import { parseSizeFt } from '@/lib/studio/rug-model'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 
+import { colouringFills } from '@/lib/studio/colourway'
 import {
   BLANK_FILL,
   DEFAULT_OUTLINE,
@@ -115,56 +118,16 @@ function readSaved(id: string): Snapshot | null {
 }
 
 /** Heading and one line of guidance at the top of each step. */
-/** A woven rug becoming its traced outline: what the photo option does, at a glance */
-function PhotoToLines() {
-  const motif = 'M30 22 L42 40 L30 58 L18 40 Z M30 32 L36 40 L30 48 L24 40 Z'
-  return (
-    <svg viewBox="0 0 136 80" aria-hidden="true" className="h-20 w-auto sm:h-24">
-      <rect x="4" y="4" width="52" height="72" rx="3" fill="#7a1f1f" />
-      <rect x="9" y="9" width="42" height="62" rx="1.5" fill="none" stroke="#f3e9d2" strokeWidth="2" strokeDasharray="3 2.5" />
-      <path d={motif} fill="#f3e9d2" fillRule="evenodd" />
-      <path d="M62 40 H74 M70 36 L74 40 L70 44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-forest/50 transition-transform duration-300 group-hover:translate-x-0.5" />
-      <g transform="translate(76 0)" fill="#fefae0" stroke="#1a1714" strokeWidth="1.2" strokeLinejoin="round">
-        <rect x="4" y="4" width="52" height="72" rx="3" />
-        <rect x="9" y="9" width="42" height="62" rx="1.5" fill="none" />
-        <path d={motif} fillRule="evenodd" />
-      </g>
-    </svg>
-  )
-}
-
 function StepIntro({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <div className="mb-8 max-w-3xl">
-      <h2 id={id} className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">{title}</h2>
+      <h2 id={id} className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-forest sm:text-5xl">{title}</h2>
       <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-forest/75 sm:text-base">{children}</p>
     </div>
   )
 }
 
-function TemplateThumb({ template, onPick }: { template: StudioTemplate; onPick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      className="group flex flex-col overflow-hidden rounded-[2rem] border border-white/60 bg-wool-white/75 text-left shadow-[0_24px_50px_-30px_rgba(80,55,25,0.55)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-forest/25 hover:shadow-[0_30px_60px_-28px_rgba(80,55,25,0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
-    >
-      <div className="flex aspect-[4/5] items-center justify-center bg-[#efe7d6]/60 p-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={template.svg_url} alt="" loading="lazy" className="h-full w-full object-contain drop-shadow-sm transition-transform duration-500 group-hover:scale-[1.03]" />
-      </div>
-      <div className="flex flex-1 flex-col gap-1 p-5">
-        <span className="font-display text-2xl uppercase tracking-tighter text-forest">{template.name}</span>
-        {template.description && <span className="font-sans text-sm leading-relaxed text-forest/75">{template.description}</span>}
-        <span className="mt-auto pt-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-muted-earth">
-          {template.region_count > 300 ? 'Intricate' : template.region_count > 100 ? 'Detailed' : 'Bold & simple'} · Select foundation →
-        </span>
-      </div>
-    </button>
-  )
-}
-
-export default function StudioClient({ templates, colors }: { templates: StudioTemplate[]; colors: StudioColor[] }) {
+export default function StudioClient({ templates, colors, firstWay }: { templates: StudioTemplate[]; colors: StudioColor[]; firstWay: number }) {
   const [step, setStep] = useState<Step>('choose')
   const [template, setTemplate] = useState<StudioTemplate | null>(null)
   const [parsed, setParsed] = useState<ParsedTemplate | null>(null)
@@ -179,6 +142,10 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   const [restored, setRestored] = useState(false)
   const [ripples, setRipples] = useState<Ripple[]>([])
   const rippleKey = useRef(0)
+  const startWay = useRef(0)
+  const [melting, setMelting] = useState(false)
+  const meltTimer = useRef(0)
+  const [prefilled, setPrefilled] = useState(false)
   const topRef = useRef<HTMLDivElement>(null)
 
   const endRipple = useCallback((key: number) => setRipples(rs => rs.filter(r => r.key !== key)), [])
@@ -203,7 +170,9 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   const go = (next: Step) => { setStep(next); scrollTop() }
 
   // ── Template loading ───────────────────────────────────────
-  async function pickTemplate(t: StudioTemplate) {
+  /** Opens a pattern for colouring: your last design on it, or else the ready-made colouring it was shown in. */
+  async function pickTemplate(t: StudioTemplate, way: number) {
+    startWay.current = way
     setTemplate(t)
     setParsed(null)
     setLoadError('')
@@ -215,10 +184,13 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     setFills(saved?.fills ?? {})
     setOutline(saved?.outline ?? DEFAULT_OUTLINE)
     setRestored(Boolean(saved && Object.keys(saved.fills).length))
+    setPrefilled(!saved)
     setPhotoBlob(null)
     go('colour')
     try {
-      setParsed(await loadTemplate(t.svg_url))
+      const tpl = await loadTemplate(t.svg_url)
+      if (!saved) setFills(colouringFills(t, tpl, way))
+      setParsed(tpl)
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not load this pattern.')
     }
@@ -241,6 +213,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     setFills(result.fills)
     setOutline(result.outline)
     setRestored(false)
+    setPrefilled(false)
     setPhotoBlob(photo)
     setPhotoMode(false)
     go('colour')
@@ -249,10 +222,11 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
   // Autosave the design in this browser (a traced photo isn't kept: it can't be reloaded)
   useEffect(() => {
     if (!template || !parsed || template.id === PHOTO_ID) return
+    if (!past.length && !future.length) return // nothing changed yet, so there is nothing of theirs to keep
     try {
       localStorage.setItem(storageKey(template.id), JSON.stringify({ fills, outline }))
     } catch { /* storage unavailable: design simply isn't remembered */ }
-  }, [template, parsed, fills, outline])
+  }, [template, parsed, fills, outline, past.length, future.length])
 
   const groups = useMemo(() => {
     const sym = new Map<string, string[]>()
@@ -344,6 +318,19 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
     clearRipples()
     commit({ fills: {}, outline: DEFAULT_OUTLINE })
     setRestored(false)
+    setPrefilled(false)
+  }
+
+  /** Fills the whole design with one of our own colourings; undo brings the last one back. */
+  function applyPalette(next: Record<string, string>) {
+    clearRipples()
+    commit({ fills: next, outline: DEFAULT_OUTLINE })
+    setRestored(false)
+    setPrefilled(false)
+    // The whole rug changes together, so let the colours melt over instead of snapping
+    setMelting(true)
+    window.clearTimeout(meltTimer.current)
+    meltTimer.current = window.setTimeout(() => setMelting(false), 700)
   }
 
   function surprise() {
@@ -472,8 +459,23 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
 
   const stepIndex = STEPS.findIndex(s => s.id === step)
 
+  if (step === 'choose' && !photoMode) {
+    return (
+      <div ref={topRef}>
+        <StudioOpening
+          templates={templates}
+          steps={STEPS}
+          initialId={template?.id}
+          firstWay={firstWay}
+          onStart={pickTemplate}
+          onPhoto={() => { setPhotoMode(true); scrollTop() }}
+        />
+      </div>
+    )
+  }
+
   return (
-    <div ref={topRef} className="scroll-mt-6">
+    <div ref={topRef} className="mx-auto max-w-7xl px-6 pb-24 pt-10 md:px-12 md:pt-28">
       {/* Steps: beads behind the current one can be clicked to go back */}
       {step !== 'sent' && (
         <div className="mb-12 border-y border-forest/10 py-8">
@@ -492,38 +494,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
           <StepIntro id="studio-photo" title="Begin with your own rug">
             Photograph a rug you love and we&rsquo;ll trace its pattern into a line drawing you can colour in our yarns.
           </StepIntro>
-          <PhotoTracer onTraced={applyPhotoTrace} onCancel={() => setPhotoMode(false)} />
-        </section>
-      )}
-
-      {step === 'choose' && !photoMode && (
-        <section aria-labelledby="studio-choose">
-          <StepIntro id="studio-choose" title="Bring your own rug, or begin with ours">
-            Trace the pattern of a rug you already love, or start from one of our foundations. Either way, you colour it in our yarns.
-          </StepIntro>
-
-          {/* Own rug first: on a phone the pattern grid is long, so this must not sit below it */}
-          <button
-            type="button"
-            onClick={() => setPhotoMode(true)}
-            className="group grid w-full grid-cols-1 items-center gap-6 rounded-[2rem] border border-forest/20 bg-wool-white/80 p-6 text-left shadow-[0_24px_50px_-30px_rgba(80,55,25,0.55)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-[0_30px_60px_-28px_rgba(80,55,25,0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest sm:grid-cols-[auto_1fr_auto] sm:p-8"
-          >
-            <PhotoToLines />
-            <span>
-              <span className="block font-display text-3xl uppercase leading-[0.95] tracking-tighter text-forest sm:text-4xl">Use a photo of your rug</span>
-              <span className="mt-2 block max-w-xl font-sans text-sm leading-relaxed text-forest/75 sm:text-base">
-                Upload a picture, mark its four corners, and we turn the pattern into shapes you can recolour.
-              </span>
-            </span>
-            <span className={`${primaryBtn} w-full shrink-0 sm:w-auto group-hover:bg-sage group-hover:text-forest group-active:scale-[0.98]`}>Upload a photo</span>
-          </button>
-
-          <h3 className="mb-6 mt-14 font-display text-2xl uppercase tracking-tighter text-maroon sm:text-3xl">
-            Or pick one of our {templates.length} patterns
-          </h3>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {templates.map(t => <TemplateThumb key={t.id} template={t} onPick={() => pickTemplate(t)} />)}
-          </div>
+          <PhotoTracer onTraced={applyPhotoTrace} onCancel={() => { setPhotoMode(false); scrollTop() }} />
         </section>
       )}
 
@@ -551,7 +522,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
               {loadError ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                   <p className="font-sans text-sm text-maroon">{loadError}</p>
-                  <button type="button" onClick={() => pickTemplate(template)} className={ghostBtn}>Try again</button>
+                  <button type="button" onClick={() => pickTemplate(template, startWay.current)} className={ghostBtn}>Try again</button>
                 </div>
               ) : !parsed ? (
                 <div className="flex h-full items-center justify-center">
@@ -567,7 +538,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
                   style={{ height: `${zoom * 100}%`, aspectRatio: `${parsed.width} / ${parsed.height}` }}
                 >
                   <path d={parsed.outline} fill={outline} className="transition-[fill] duration-300" />
-                  <g fillRule="evenodd">
+                  <g fillRule="evenodd" className={melting ? '[&>path[data-id]]:!transition-[fill] [&>path[data-id]]:!duration-[600ms]' : undefined}>
                     {parsed.regions.map(r => <RegionPath key={r.id} id={r.id} d={r.d} fill={shownFills[r.id] ?? BLANK_FILL} />)}
                   </g>
                   {ripples.map(rp => <DyeRipple key={rp.key} ripple={rp} onDone={endRipple} />)}
@@ -577,11 +548,13 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
             <p className="mt-3 font-sans text-xs text-forest/75">
               {parsed ? `${coloured} of ${parsed.regions.length} areas coloured.` : 'Loading pattern…'}
               {restored && ' Your last design on this pattern was restored.'}
+              {prefilled && ' It starts in the colours the rug was showing. To begin blank, reset the palette.'}
               {' '}Tap an area to fill it.
               {template.id === PHOTO_ID
                 ? ' These are the shapes traced from your photo. A traced design isn’t saved, so send it before leaving.'
                 : ' Designs are saved in this browser.'}
             </p>
+            {parsed && <GroundedPalettes template={template} parsed={parsed} fills={fills} outline={outline} onPick={applyPalette} />}
           </div>
 
           {/* Tools */}
@@ -798,7 +771,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {step === 'request' && template && parsed && (
         <section aria-labelledby="studio-request" className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <h2 id="studio-request" className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-5xl">Share your study with our studio</h2>
+            <h2 id="studio-request" className="font-display text-4xl uppercase leading-[0.9] tracking-tighter text-forest sm:text-5xl">Share your study with our studio</h2>
             <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-forest/75">
               No commitment yet. Every study is reviewed personally&mdash;never rushed, never mass-made&mdash;to guide sizing, yarn samples, and loom timelines.
             </p>
@@ -899,7 +872,7 @@ export default function StudioClient({ templates, colors }: { templates: StudioT
       {/* Sent */}
       {step === 'sent' && (
         <section className="mx-auto max-w-xl py-16 text-center" aria-live="polite">
-          <h2 className="font-display text-5xl uppercase leading-[0.9] tracking-tighter text-maroon sm:text-6xl">Your study has reached the studio.</h2>
+          <h2 className="font-display text-5xl uppercase leading-[0.9] tracking-tighter text-forest sm:text-6xl">Your study has reached the studio.</h2>
           <p className="mt-6 font-sans text-base leading-relaxed text-forest/75">
             We&rsquo;ve saved your pattern, colour choices, and notes. Our team is reviewing your piece now and will reach out shortly to shape the next step strand by strand.
           </p>

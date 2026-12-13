@@ -28,7 +28,7 @@ export default async function ConsultPage({
 
       <div className="mx-auto max-w-7xl px-6 pb-20 pt-8 md:px-12 md:pb-26 md:pt-2">
         <ConsultationForm
-          heading={fromStudioColours ? "Let's find your colours." : "Let's find your rug."}
+          heading={fromStudioColours ? "Let's find your colours." : "Let's craft your rug."}
           intro={
             fromStudioColours
               ? 'Tell us the shades you have in mind, or add a photo of them. Your Studio design stays saved in this browser.'
