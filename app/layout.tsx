@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Anton, Heebo, Hind_Siliguri, Geist } from 'next/font/google'
 import './globals.css'
-import { Providers } from '@/components/Providers'
 import { cn } from "@/lib/utils";
 import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/seo'
 import ClarityAnalytics from '@/components/ClarityAnalytics'
@@ -50,11 +49,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={cn(anton.variable, heebo.variable, hindSiliguri.variable, "font-sans", geist.variable)} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <Providers>
-          {children}
-          {/* Noise texture overlay — real element so pointer-events: none actually works on mobile */}
-          <div className="noise-overlay" aria-hidden="true" />
-        </Providers>
+        {children}
+        {/* Noise texture overlay — real element so pointer-events: none actually works on mobile */}
+        <div className="noise-overlay" aria-hidden="true" />
         <ClarityAnalytics />
         <ScrollMemory />
       </body>

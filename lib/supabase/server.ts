@@ -19,7 +19,7 @@ export function createServerClient() {
 
 // Anon client for server components that should respect RLS
 // 12-second fetch timeout prevents hanging while giving self-hosted instances enough time
-export function createAnonServerClient(revalidate: number = 0) {
+export function createAnonServerClient() {
   return createSupabaseClient(
     requireEnv('NEXT_PUBLIC_SUPABASE_URL'),
     requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),

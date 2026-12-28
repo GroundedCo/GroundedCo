@@ -49,6 +49,9 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
       videoRef.current.srcObject = null
     }
 
+    // The stream this effect opened, so cleanup stops exactly that camera
+    let opened: MediaStream | null = null
+
     navigator.mediaDevices
       .getUserMedia({
         video: {
@@ -64,6 +67,7 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
           stream.getTracks().forEach(t => t.stop())
           return
         }
+        opened = stream
         video.srcObject = stream
         video.onloadedmetadata = async () => {
           try {
@@ -86,11 +90,7 @@ export default function ARViewer({ rugImage, rugName, onClose }: ARViewerProps) 
 
     return () => {
       active = false
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      const video = videoRef.current
-      if (video?.srcObject) {
-        (video.srcObject as MediaStream).getTracks().forEach(t => t.stop())
-      }
+      opened?.getTracks().forEach(t => t.stop())
     }
   }, [facingMode])
 

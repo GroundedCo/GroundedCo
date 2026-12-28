@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design tooling and its bundled third-party scripts, not part of the app
+    ".claude/**",
+    ".superpowers/**",
   ]),
 ]);
 

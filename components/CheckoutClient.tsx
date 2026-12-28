@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Script from 'next/script'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { FeaturedProduct } from '@/data/products'
 

@@ -38,7 +38,9 @@ export default function ScrollMemory() {
       all[here()] = window.scrollY
       try {
         sessionStorage.setItem(KEY, JSON.stringify(all))
-      } catch {}
+      } catch {
+        // Storage is full or turned off: the position is simply not remembered
+      }
     }
     const onClick = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.('a[href]')) save()

@@ -3,6 +3,7 @@
 import { useRef, useState, type SyntheticEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { AuthError } from '@supabase/supabase-js'
 import { ArrowLeft, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 
@@ -46,6 +47,7 @@ function Loom({ stage }: { stage: Stage }) {
 
 export default function LoginScreen({ denied }: { denied: boolean }) {
   const passwordRef = useRef<HTMLInputElement>(null)
+  const router = useRouter()
   const [stage, setStage] = useState<Stage>('idle')
   const [showPassword, setShowPassword] = useState(false)
   const [rejected, setRejected] = useState(false)
@@ -76,7 +78,7 @@ export default function LoginScreen({ denied }: { denied: boolean }) {
     }
 
     setStage('done')
-    window.location.href = '/admin'
+    router.replace('/admin')
   }
 
   const busy = stage !== 'idle'
