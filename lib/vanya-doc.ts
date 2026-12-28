@@ -63,7 +63,7 @@ export const STEP_DRAWINGS = {
 export const DEFAULT_VANYA: VanyaDoc = {
   hero: VAAZHA,
   page: {
-    eyebrow: 'Vanya, the Bharat Edition',
+    eyebrow: 'വന്യ, the Bharat Edition',
     title: 'Four plants.\nOne rug.',
     intro: 'Introducing Bharat’s debut botanical rug: a deliberate study in raw restraint, hand-held tension, and unhurried craft. The Bharat Edition moves away from synthetic softness and uniform factory finishes, letting four honest plant fibers speak in their own cadence.',
     fibresTitle: 'What it is made of',

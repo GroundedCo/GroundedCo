@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 
 import LoopVideo from './LoopVideo'
+import { MALAYALAM } from './malayalam'
 import VaazhaPlate from './VaazhaPlate'
 import VanyaSteps from './VanyaSteps'
 import { VAAZHA, vanyaSizeKey, type VanyaDoc, type VanyaList } from '@/lib/vanya-doc'
@@ -24,6 +25,10 @@ const BODY = 'whitespace-pre-line leading-[1.65] text-pretty'
 
 const NoPhoto = () => <div className="flex size-full items-center justify-center bg-sage font-sans text-sm font-semibold text-forest">No photo yet</div>
 
+/** Malayalam in its own lettering: larger beside small capitals, and never spaced out, which would pull its joined letters apart. */
+const inMalayalam = (text: string) =>
+  text.split(/([\u0D00-\u0D7F\u200C\u200D]+)/).map((part, i) => (i % 2 ? <span key={i} lang="ml" className={`${MALAYALAM} text-[1.5em] leading-none tracking-normal`}>{part}</span> : part))
+
 /** Everything on /vanya between the bar at the top and the footer. */
 export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEdit }) {
   const { page, fibres, steps, gallery, details } = doc
@@ -38,7 +43,7 @@ export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEd
   const drawn = doc.hero === VAAZHA
   const title = (size: string) => (
     <>
-      {(page.eyebrow || edit) && <p style={sized('page.eyebrow')} className="text-[length:calc(0.8125rem*var(--size))] font-bold uppercase tracking-[0.2em] text-forest/80 sm:text-[length:calc(0.875rem*var(--size))]">{words('page.eyebrow', page.eyebrow, 'Small line above the title')}</p>}
+      {(page.eyebrow || edit) && <p style={sized('page.eyebrow')} className="text-[length:calc(0.8125rem*var(--size))] font-bold uppercase tracking-[0.2em] text-forest/80 sm:text-[length:calc(0.875rem*var(--size))]">{edit ? words('page.eyebrow', page.eyebrow, 'Small line above the title') : inMalayalam(page.eyebrow)}</p>}
       <h1 style={sized('page.title')} className={`${HEADING} mt-4 ${size}`}>{words('page.title', page.title, 'Title', true)}</h1>
     </>
   )
