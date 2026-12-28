@@ -1,5 +1,6 @@
 import HeroSection from '@/components/HeroSection'
 import InfiniteCarousel from '@/components/InfiniteCarousel'
+import VanyaSection     from '@/components/VanyaSection'
 import StorySection     from '@/components/StorySection'
 import TryItOutSection  from '@/components/TryItOutSection'
 import SubFooter        from '@/components/SubFooter'
@@ -45,6 +46,7 @@ export default async function Home() {
       <SiteDock />
       <HeroSection />
       <InfiniteCarousel products={carouselProducts} />
+      <VanyaSection />
       <StorySection rootsImage={(await about).banner} />
       <TryItOutSection products={featuredProducts} />
       <SubFooter />

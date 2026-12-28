@@ -48,7 +48,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
   }
 
   // These editors show the real page, so they need the whole width of the window
-  if (pathname === '/admin/pages/about' || pathname === '/admin/pages/founders') return <div className="admin-frame">{children}</div>
+  if (['about', 'founders', 'vanya'].some((page) => pathname === `/admin/pages/${page}`)) return <div className="admin-frame">{children}</div>
 
   return <AdminFrame>{children}</AdminFrame>
 }

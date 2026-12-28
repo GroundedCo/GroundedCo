@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, Pencil } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { headingClass, hintClass, inputClass, labelClass, Notice, PageHead, panelClass, primaryClass, rugButtonClass, Tabs } from '@/components/admin/ui'
 
-type Tab = 'contact' | 'about' | 'founders' | 'privacy' | 'shipping'
+type Tab = 'contact' | 'about' | 'founders' | 'vanya' | 'privacy' | 'shipping'
 
 interface ContactSettings {
   id?: string
@@ -39,6 +39,7 @@ const TABS = [
   { key: 'contact', label: 'Contact' },
   { key: 'about', label: 'About' },
   { key: 'founders', label: 'Founders' },
+  { key: 'vanya', label: 'Vanya' },
   { key: 'privacy', label: 'Privacy' },
   { key: 'shipping', label: 'Shipping' },
 ] as const satisfies { key: Tab; label: string }[]
@@ -135,7 +136,7 @@ export default function AdminPagesPage() {
           <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }>
-        The words on your Contact, About, Founders, Privacy and Shipping pages.
+        The words on your Contact, About, Founders, Vanya, Privacy and Shipping pages.
       </PageHead>
 
       <div className="max-w-4xl space-y-5">
@@ -189,6 +190,21 @@ export default function AdminPagesPage() {
               <Link href="/admin/pages/founders" className={`${primaryClass} mt-5`}>
                 <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 Open the Founders editor
+              </Link>
+            </div>
+          )}
+
+          {tab === 'vanya' && (
+            <div className="font-sans text-forest">
+              <h2 className={headingClass}>Edit it on the page itself</h2>
+              <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed">
+                The editor shows the Vanya page as visitors see it. Click any words to change or resize them. Change or remove
+                each photo, and add, move or remove materials, details, photos and videos.
+              </p>
+              <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed">Visitors see nothing until you press Save. Anything left empty stays off the page.</p>
+              <Link href="/admin/pages/vanya" className={`${primaryClass} mt-5`}>
+                <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                Open the Vanya editor
               </Link>
             </div>
           )}
