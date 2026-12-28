@@ -25,9 +25,18 @@ const BODY = 'whitespace-pre-line leading-[1.65] text-pretty'
 
 const NoPhoto = () => <div className="flex size-full items-center justify-center bg-sage font-sans text-sm font-semibold text-forest">No photo yet</div>
 
-/** Malayalam in its own lettering: larger beside small capitals, and never spaced out, which would pull its joined letters apart. */
-const inMalayalam = (text: string) =>
-  text.split(/([\u0D00-\u0D7F\u200C\u200D]+)/).map((part, i) => (i % 2 ? <span key={i} lang="ml" className={`${MALAYALAM} text-[1.5em] leading-none tracking-normal`}>{part}</span> : part))
+/**
+ * Malayalam in its own lettering, never spaced out, which would pull its joined letters apart.
+ * A line that opens with it gets that word large on a line of its own, without the comma that followed it.
+ */
+const inMalayalam = (text: string) => {
+  const parts = text.trim().split(/([\u0D00-\u0D7F\u200C\u200D]+)/)
+  const opens = !parts[0]
+  return parts.map((part, i) => {
+    if (i % 2) return <span key={i} lang="ml" className={`${MALAYALAM} tracking-normal ${opens && i === 1 ? 'mb-2 block text-[5.5em] leading-[1.15]' : 'text-[1.5em] leading-none'}`}>{part}</span>
+    return opens && i === 2 ? part.replace(/^[\s,·]+/, '') : part
+  })
+}
 
 /** Everything on /vanya between the bar at the top and the footer. */
 export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEdit }) {
