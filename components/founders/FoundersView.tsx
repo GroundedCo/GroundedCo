@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { calledOf, EMPTY_FOUNDERS, shiftOf, sizeKey, sizeOf, type Founder, type FoundersDoc } from '@/lib/founders-doc'
+import FounderThread from './FounderThread'
 
 /** What the admin editor puts in place of the words, and over and under the photographs. */
 export interface FoundersEdit {
@@ -29,11 +30,41 @@ const LEAD_CLASS = 'whitespace-pre-line text-[length:calc(clamp(1.3125rem,1.9vw,
 /** A line never starts with a dash. */
 const tidy = (text: string) => text.replaceAll('—', '\u2060—')
 
+/** A heading whose letters rise one after another. Read out, and found by search, as plain words. */
+function Letters({ text }: { text: string }) {
+  let turn = 0
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {text.split(/(\s+)/).map((word, w) => /^\s*$/.test(word) ? word : (
+          <span key={w} className="inline-block">
+            {[...new Intl.Segmenter('en').segment(word)].map(({ segment }, l) => (
+              <span key={l} className="founder-letter inline-block" style={after(turn++)}>{segment}</span>
+            ))}
+          </span>
+        ))}
+      </span>
+    </>
+  )
+}
+
+/** The same place that FounderThread runs to */
+const KNOT_AT = 'left-[min(3.5rem,33.333%)] md:left-1/2'
+
+/** Where the thread ends: tied to the button, and pulled tighter when it is pointed at. */
+const Knot = () => (
+  <svg viewBox="-20 -13 40 22" className={`founder-knot pointer-events-none absolute bottom-full h-5.5 w-10 -translate-x-1/2 ${KNOT_AT}`} fill="none" aria-hidden="true">
+    <path pathLength={1} d="M0 0C-5 -11 -18 -12 -16 -3C-14 4 -5 3 0 0C5 -11 18 -12 16 -3C14 4 5 3 0 0" />
+    <path pathLength={1} d="M0 0C-3 4 -6 5 -9 8M0 0C3 4 6 5 10 7" />
+    <ellipse rx="3.4" ry="3" />
+  </svg>
+)
 /** A link for visitors; in the editor, the same thing with its words open to change. */
 function Action({ href, edit, className, style, children }: { href: string; edit: boolean; className: string; style: CSSProperties; children: ReactNode }) {
   return edit
     ? <span className={className} style={style}>{children}</span>
-    : <Link href={href} className={className} style={style}>{children}</Link>
+    : <Link href={href} data-part="button" className={className} style={style}>{children}</Link>
 }
 
 /** A photograph filling its frame, with the face kept in view and brought to the middle as it is zoomed. */
@@ -74,7 +105,7 @@ export function FoundersPageView({ doc, edit }: ViewProps) {
     edit ? edit.text({ path: `page.${key}`, value: page[key], label, multi }) : tidy(page[key])
 
   return (
-    <div className="font-sans text-forest">
+    <div className="relative isolate font-sans text-forest">
       {!edit && <h1 className="sr-only">The founders of Grounded</h1>}
       {doc.founders.map((founder, i) => {
         const zoom = sizeOf(doc, `page-zoom-${i}`) / 100
@@ -83,23 +114,24 @@ export function FoundersPageView({ doc, edit }: ViewProps) {
         return (
           <section key={i} aria-labelledby={`founder-${i}`} data-nav-theme={i ? 'light' : 'dark'} className={`${i ? 'bg-cream' : 'bg-forest text-cream'} ${edit ? '' : i ? 'founder-seen' : 'founder-now'}`}>
             <div style={sized(doc, `page-height-${i}`)} className="md:grid md:min-h-[calc(38rem*var(--size))] md:grid-cols-2 lg:min-h-[calc(47.5rem*var(--size))]">
-              <div className={`relative h-[calc(29.5rem*var(--size))] md:h-auto ${i ? 'bg-olive md:order-2' : ''}`}>
+              <div data-part="photo" className={`founder-portrait relative z-1 h-[calc(29.5rem*var(--size))] md:h-auto ${i ? 'bg-olive md:order-2' : ''}`}>
                 <div className="founder-photo absolute inset-0 overflow-clip">
                   <div className="founder-drift absolute inset-0">
                     <Portrait founder={founder} zoom={zoom} preload={!i && !edit} sizes="(max-width: 767px) 100vw, 50vw" />
                   </div>
                 </div>
+                {!edit && <><div className="founder-fringe" /><div className="founder-roll" /></>}
                 {edit?.face(i, zoom)}
               </div>
-              <div className="flex min-w-0 flex-col justify-center px-6 pb-13 pt-8 md:px-10 md:py-14 lg:px-16">
+              <div data-part="words" className="flex min-w-0 flex-col justify-center px-6 pb-13 pt-8 md:px-10 md:py-14 lg:px-16">
                 <h2
                   id={`founder-${i}`}
                   style={sized(doc, `founders.${i}.heading`)}
-                  className={`founder-heading whitespace-pre-line font-display text-[length:calc(clamp(3.5rem,7.2vw,6.5rem)*var(--size))] uppercase leading-[1.02] tracking-tighter text-balance wrap-anywhere ${i ? 'text-maroon' : 'text-sage'}`}
+                  className={`whitespace-pre-line font-display text-[length:calc(clamp(3.5rem,7.2vw,6.5rem)*var(--size))] uppercase leading-[1.02] tracking-tighter text-balance wrap-anywhere ${i ? 'text-maroon' : 'text-sage'}`}
                 >
-                  {edit ? field('heading', 'heading', true) : founder.heading || `I’m ${founder.name}`}
+                  {edit ? field('heading', 'heading', true) : <Letters text={founder.heading || `I’m ${founder.name}`} />}
                 </h2>
-                <p style={{ ...sized(doc, `founders.${i}.lead`), ...after(0) }} className={`founder-words mt-4 md:mt-6 ${LEAD_CLASS}`}>{field('lead', 'testimonial', true)}</p>
+                <p style={{ ...sized(doc, `founders.${i}.lead`), ...after(0) }} className={`${edit ? '' : 'founder-lead'} mt-4 md:mt-6 ${LEAD_CLASS}`}>{field('lead', 'testimonial', true)}</p>
                 {(founder.more || edit) && (
                   <p style={{ ...sized(doc, `founders.${i}.more`), ...after(1) }} className={`founder-words mt-4 max-w-[36em] whitespace-pre-line leading-[1.65] text-pretty ${BODY_SIZE}`}>{field('more', 'more of the testimonial (optional)', true)}</p>
                 )}
@@ -112,22 +144,24 @@ export function FoundersPageView({ doc, edit }: ViewProps) {
       })}
 
       {(page.quote || edit) && (
-        <figure data-nav-theme="dark" className="bg-maroon px-6 py-13 text-center text-cream md:px-12 md:py-18">
-          <blockquote style={sized(doc, 'page.quote')} className={`${edit ? '' : 'founder-quote'} mx-auto max-w-[24em] whitespace-pre-line text-[length:calc(clamp(1.5rem,2.8vw,2.375rem)*var(--size))] font-semibold leading-[1.35] text-balance`}>
+        <figure data-part="around" data-nav-theme="dark" className="founder-cloth relative bg-maroon px-6 py-13 text-center text-cream md:px-12 md:py-18">
+          {!edit && <div className="founder-weft absolute inset-0 overflow-clip" />}
+          <blockquote data-part="quote" style={sized(doc, 'page.quote')} className={`${edit ? '' : 'founder-quote'} relative mx-auto max-w-[24em] whitespace-pre-line text-[length:calc(clamp(1.5rem,2.8vw,2.375rem)*var(--size))] font-semibold leading-[1.35] text-balance`}>
             {words('quote', 'Quote from both (optional)', true)}
           </blockquote>
-          {(page.by || edit) && <figcaption style={sized(doc, 'page.by')} className={`mt-5 font-bold ${BODY_SIZE}`}>{words('by', 'Who said it')}</figcaption>}
+          {(page.by || edit) && <figcaption style={sized(doc, 'page.by')} className={`relative mt-5 font-bold ${BODY_SIZE}`}>{words('by', 'Who said it')}</figcaption>}
         </figure>
       )}
 
       <section aria-label="Talk to us" data-nav-theme="light" className="bg-cream">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 py-12 md:flex-row md:items-center md:px-12">
           <p style={sized(doc, 'page.closing')} className={`whitespace-pre-line leading-[1.7] text-forest/80 ${BODY_SIZE}`}>{words('closing', 'Closing line', true)}</p>
-          <Action href="/consult" edit={Boolean(edit)} style={sized(doc, 'page.button')} className={`shrink-0 bg-forest text-cream ${BUTTON_CLASS}`}>
-            {edit ? words('button', 'Closing button') : page.button || EMPTY_FOUNDERS.page.button}
+          <Action href="/consult" edit={Boolean(edit)} style={sized(doc, 'page.button')} className={`founder-button relative shrink-0 bg-forest text-cream ${BUTTON_CLASS}`}>
+            {edit ? words('button', 'Closing button') : <><Knot />{page.button || EMPTY_FOUNDERS.page.button}</>}
           </Action>
         </div>
       </section>
+      {!edit && <FounderThread />}
     </div>
   )
 }
