@@ -11,7 +11,6 @@ import ThreadStepper from '@/components/ui/thread-stepper'
 import { parseSizeFt } from '@/lib/studio/rug-model'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 
-import { colouringFills } from '@/lib/studio/colourway'
 import {
   BLANK_FILL,
   DEFAULT_OUTLINE,
@@ -139,13 +138,12 @@ export default function StudioClient({ templates, colors, firstWay }: { template
   const [active, setActive] = useState<StudioColor>(colors[0])
   const [mode, setMode] = useState<Mode>('mirror')
   const [zoom, setZoom] = useState(1)
-  const [restored, setRestored] = useState(false)
+  /** What they last made on this pattern, kept to hand because it opens blank */
+  const [lastDesign, setLastDesign] = useState<Snapshot | null>(null)
   const [ripples, setRipples] = useState<Ripple[]>([])
   const rippleKey = useRef(0)
-  const startWay = useRef(0)
   const [melting, setMelting] = useState(false)
   const meltTimer = useRef(0)
-  const [prefilled, setPrefilled] = useState(false)
   const topRef = useRef<HTMLDivElement>(null)
 
   const endRipple = useCallback((key: number) => setRipples(rs => rs.filter(r => r.key !== key)), [])
@@ -170,9 +168,8 @@ export default function StudioClient({ templates, colors, firstWay }: { template
   const go = (next: Step) => { setStep(next); scrollTop() }
 
   // ── Template loading ───────────────────────────────────────
-  /** Opens a pattern for colouring: your last design on it, or else the ready-made colouring it was shown in. */
-  async function pickTemplate(t: StudioTemplate, way: number) {
-    startWay.current = way
+  /** Opens a pattern for colouring, always blank. */
+  async function pickTemplate(t: StudioTemplate) {
     setTemplate(t)
     setParsed(null)
     setLoadError('')
@@ -180,17 +177,15 @@ export default function StudioClient({ templates, colors, firstWay }: { template
     setFuture([])
     clearRipples()
     setZoom(1)
+    setFills({})
+    setOutline(DEFAULT_OUTLINE)
+    // Read now: the first area coloured saves over it
     const saved = readSaved(t.id)
-    setFills(saved?.fills ?? {})
-    setOutline(saved?.outline ?? DEFAULT_OUTLINE)
-    setRestored(Boolean(saved && Object.keys(saved.fills).length))
-    setPrefilled(!saved)
+    setLastDesign(saved && (Object.keys(saved.fills).length || saved.outline !== DEFAULT_OUTLINE) ? saved : null)
     setPhotoBlob(null)
     go('colour')
     try {
-      const tpl = await loadTemplate(t.svg_url)
-      if (!saved) setFills(colouringFills(t, tpl, way))
-      setParsed(tpl)
+      setParsed(await loadTemplate(t.svg_url))
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not load this pattern.')
     }
@@ -212,8 +207,7 @@ export default function StudioClient({ templates, colors, firstWay }: { template
     setZoom(1)
     setFills(result.fills)
     setOutline(result.outline)
-    setRestored(false)
-    setPrefilled(false)
+    setLastDesign(null)
     setPhotoBlob(photo)
     setPhotoMode(false)
     go('colour')
@@ -317,16 +311,12 @@ export default function StudioClient({ templates, colors, firstWay }: { template
     if (!Object.keys(fills).length && outline === DEFAULT_OUTLINE) return
     clearRipples()
     commit({ fills: {}, outline: DEFAULT_OUTLINE })
-    setRestored(false)
-    setPrefilled(false)
   }
 
-  /** Fills the whole design with one of our own colourings; undo brings the last one back. */
-  function applyPalette(next: Record<string, string>) {
+  /** Changes the whole design at once; undo brings the one before it back. */
+  function recolour(next: Snapshot) {
     clearRipples()
-    commit({ fills: next, outline: DEFAULT_OUTLINE })
-    setRestored(false)
-    setPrefilled(false)
+    commit(next)
     // The whole rug changes together, so let the colours melt over instead of snapping
     setMelting(true)
     window.clearTimeout(meltTimer.current)
@@ -522,7 +512,7 @@ export default function StudioClient({ templates, colors, firstWay }: { template
               {loadError ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                   <p className="font-sans text-sm text-maroon">{loadError}</p>
-                  <button type="button" onClick={() => pickTemplate(template, startWay.current)} className={ghostBtn}>Try again</button>
+                  <button type="button" onClick={() => pickTemplate(template)} className={ghostBtn}>Try again</button>
                 </div>
               ) : !parsed ? (
                 <div className="flex h-full items-center justify-center">
@@ -547,14 +537,17 @@ export default function StudioClient({ templates, colors, firstWay }: { template
             </div>
             <p className="mt-3 font-sans text-xs text-forest/75">
               {parsed ? `${coloured} of ${parsed.regions.length} areas coloured.` : 'Loading pattern…'}
-              {restored && ' Your last design on this pattern was restored.'}
-              {prefilled && ' It starts in the colours the rug was showing. To begin blank, reset the palette.'}
               {' '}Tap an area to fill it.
               {template.id === PHOTO_ID
                 ? ' These are the shapes traced from your photo. A traced design isn’t saved, so send it before leaving.'
                 : ' Designs are saved in this browser.'}
             </p>
-            {parsed && <GroundedPalettes template={template} parsed={parsed} fills={fills} outline={outline} onPick={applyPalette} />}
+            {parsed && lastDesign && (
+              <button type="button" onClick={() => { recolour(lastDesign); setLastDesign(null) }} className={`${ghostBtn} mt-4`}>
+                Bring back my last design
+              </button>
+            )}
+            {parsed && <GroundedPalettes template={template} parsed={parsed} fills={fills} outline={outline} onPick={next => recolour({ fills: next, outline: DEFAULT_OUTLINE })} />}
           </div>
 
           {/* Tools */}

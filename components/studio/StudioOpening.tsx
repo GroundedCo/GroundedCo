@@ -59,8 +59,8 @@ export default function StudioOpening({ templates, steps, initialId, firstWay, o
   initialId?: string
   /** The colouring to open on, chosen afresh for each visit. */
   firstWay: number
-  /** Begin colouring a pattern, from the colouring it is showing. */
-  onStart: (t: StudioTemplate, way: number) => void
+  /** Begin colouring a pattern. */
+  onStart: (t: StudioTemplate) => void
   onPhoto: () => void
 }) {
   const cardOf = useCards(templates)
@@ -146,7 +146,7 @@ export default function StudioOpening({ templates, steps, initialId, firstWay, o
           <div className="mt-4 shrink-0 md:mt-6 lg:mt-0">
             <p className="hidden max-w-xs text-balance text-base leading-snug text-cream/90 lg:mb-4 lg:block xl:max-w-none">Pick a pattern and it lies down on the ground above. Or bring your own.</p>
             <div className="flex flex-row-reverse items-center justify-between gap-3 md:flex-row md:justify-start md:gap-8">
-              <button type="button" onClick={() => onStart(picked, ways[picked.id])} className={`${button} bg-sage text-forest hover:bg-cream`}>Start colouring</button>
+              <button type="button" onClick={() => onStart(picked)} className={`${button} bg-sage text-forest hover:bg-cream`}>Start colouring</button>
               <button type="button" onClick={onPhoto} className="group inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-cream md:text-base">
                 <span className="border-b border-cream/70 pb-0.5 transition-colors duration-300 group-hover:border-cream">Upload a photo</span>
               </button>
@@ -195,7 +195,7 @@ export default function StudioOpening({ templates, steps, initialId, firstWay, o
                 style={{ '--ratio': cardOf(t).ratio } as CSSProperties}
                 className="min-w-0 sm:max-w-[calc(var(--ratio)*var(--rug-max))] sm:flex-[var(--ratio)_1_calc(var(--ratio)*var(--rug-height))]"
               >
-                <button type="button" onClick={() => onStart(t, 0)} className="group flex w-full items-center gap-5 text-left sm:block">
+                <button type="button" onClick={() => onStart(t)} className="group flex w-full items-center gap-5 text-left sm:block">
                   <span className="block w-24 shrink-0 sm:w-full">
                     <RugPicture src={cardOf(t).src} className="block aspect-[var(--ratio)] w-full outline-2 outline-offset-4 outline-transparent transition-[outline-color] duration-300 group-hover:outline-forest/40" />
                   </span>
