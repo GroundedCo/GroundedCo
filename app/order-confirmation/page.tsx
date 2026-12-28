@@ -12,35 +12,36 @@ function formatINR(paise: number): string {
   }).format(paise / 100)
 }
 
+interface ConfirmedOrder {
+  product_name: string
+  quantity: number
+  amount_paise: number
+  customer_name: string | null
+  address_city: string | null
+  address_state: string | null
+}
+
+async function findPaidOrder(ref: string): Promise<ConfirmedOrder | null> {
+  const { data, error } = await createServerClient()
+    .from('orders')
+    .select('product_name, quantity, amount_paise, customer_name, address_city, address_state')
+    .eq('order_ref', ref)
+    .eq('status', 'paid')
+    .maybeSingle()
+  // Without the details the page still confirms the payment, so a failed lookup is only logged
+  if (error) console.error(`Order confirmation lookup failed for "${ref}":`, error)
+  return data
+}
+
 export default async function OrderConfirmationPage({
   searchParams,
 }: {
   searchParams: Promise<{ ref?: string }>
 }) {
   const { ref } = await searchParams
-  let order: Record<string, string | number> | null = null
-
-  if (ref && ref !== 'unknown') {
-    try {
-      const supabase = createServerClient()
-      const { data } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('order_ref', ref)
-        .single()
-      order = data
-    } catch {
-      // Order not found — still show a generic success screen
-    }
-  }
-
-  const addressParts = order ? [
-    order.address_line1,
-    order.address_line2,
-    order.address_city,
-    order.address_state,
-    order.address_pincode,
-  ].filter(Boolean) : []
+  const order = ref && ref !== 'unknown' ? await findPaidOrder(ref) : null
+  // The order number is all it takes to open this page, so it shows no email or street address
+  const shipsTo = order ? [order.address_city, order.address_state].filter(Boolean).join(', ') : ''
 
   return (
     <main className="min-h-screen overflow-x-clip bg-wool-white flex flex-col">
@@ -106,26 +107,25 @@ export default async function OrderConfirmationPage({
           <div className="border border-deep-obsidian/10 divide-y divide-deep-obsidian/10 mb-6">
             <div className="px-5 py-4 flex justify-between items-center">
               <div>
-                <p className="font-sans font-bold text-sm text-deep-obsidian">{order.product_name as string}</p>
+                <p className="font-sans font-bold text-sm text-deep-obsidian">{order.product_name}</p>
                 <p className="font-sans text-xs text-deep-obsidian/75">Qty: {order.quantity}</p>
               </div>
               <p className="font-sans font-bold text-sm text-deep-obsidian">
-                {formatINR(order.amount_paise as number)}
+                {formatINR(order.amount_paise)}
               </p>
             </div>
 
             {order.customer_name && (
               <div className="px-5 py-4">
                 <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/75 mb-2">Customer</p>
-                <p className="font-sans text-sm text-deep-obsidian">{order.customer_name as string}</p>
-                <p className="font-sans text-xs text-deep-obsidian/75">{order.customer_email as string}</p>
+                <p className="font-sans text-sm text-deep-obsidian">{order.customer_name}</p>
               </div>
             )}
 
-            {addressParts.length > 0 && (
+            {shipsTo && (
               <div className="px-5 py-4">
                 <p className="font-sans text-xs font-bold tracking-[0.15em] uppercase text-deep-obsidian/75 mb-2">Ships To</p>
-                <p className="font-sans text-sm text-deep-obsidian">{addressParts.join(', ')}</p>
+                <p className="font-sans text-sm text-deep-obsidian">{shipsTo}</p>
               </div>
             )}
           </div>

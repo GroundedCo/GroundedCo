@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
+import { isAdminRequest } from '@/lib/supabase/session'
 
 const DEFAULT_TEMPLATE = `<!DOCTYPE html>
 <html lang="en">
@@ -90,6 +91,22 @@ const DEFAULT_TEMPLATE = `<!DOCTYPE html>
 </body>
 </html>`
 
+const ORDER_REF = /^GRD-[A-Z0-9]{6,12}$/
+
+// An invoice is a static page: no scripts may run in it, it holds personal details,
+// and it is never cached or listed in search.
+const INVOICE_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Robots-Tag': 'noindex',
+}
+
+function plainText(message: string, status: number) {
+  return new NextResponse(message, { status, headers: { ...INVOICE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } })
+}
+
 function formatINR(paise: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -112,10 +129,20 @@ function formatPlainDate(ymd: string): string {
   })
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+/** Fills the template's {{key}} slots. Values are escaped: customers type their own name and address. */
 function renderTemplate(template: string, vars: Record<string, string>): string {
   let result = template
   for (const [key, value] of Object.entries(vars)) {
-    result = result.replaceAll(`{{${key}}}`, value)
+    result = result.replaceAll(`{{${key}}}`, escapeHtml(value))
   }
   // Simple conditional blocks {{#key}}...{{/key}} — show only if value is non-empty
   result = result.replace(/\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_, key, inner) => {
@@ -129,26 +156,26 @@ export async function GET(
   { params }: { params: Promise<{ orderRef: string }> }
 ) {
   const { orderRef } = await params
+  if (!ORDER_REF.test(orderRef)) return plainText('Invoice not found.', 404)
 
   const supabase = createServerClient()
 
-  const [orderRes, settingsRes] = await Promise.all([
+  const [orderRes, settingsRes, isAdmin] = await Promise.all([
     supabase.from('orders').select('*').eq('order_ref', orderRef).maybeSingle(),
     supabase.from('invoice_settings').select('*').limit(1).maybeSingle(),
+    isAdminRequest(),
   ])
 
   if (orderRes.error) {
-    console.error(`Invoice route — DB error for ref "${orderRef}":`, orderRes.error)
-    return new NextResponse(
-      `Order lookup failed: ${orderRes.error.message}`,
-      { status: 500 }
-    )
+    console.error(`Invoice lookup failed for "${orderRef}":`, orderRes.error)
+    return plainText('We could not load this invoice. Please try again.', 500)
   }
 
-  if (!orderRes.data) {
-    return new NextResponse(`Order not found: ${orderRef}`, { status: 404 })
+  // Customers open their own invoice by its order number, so only paid orders are shown
+  // to anyone who is not signed in to admin.
+  if (!orderRes.data || (!isAdmin && orderRes.data.status !== 'paid')) {
+    return plainText('Invoice not found.', 404)
   }
-
 
   const order = orderRes.data
   const settings = settingsRes.data
@@ -185,7 +212,5 @@ export async function GET(
 
   const html = renderTemplate(template, vars)
 
-  return new NextResponse(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-  })
+  return new NextResponse(html, { headers: { ...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8' } })
 }

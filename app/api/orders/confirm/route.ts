@@ -80,7 +80,10 @@ export async function POST(req: NextRequest) {
       .update(`${orderId}|${paymentId}`)
       .digest('hex')
 
-    if (expectedSignature !== signature) {
+    const signatureMatches =
+      signature.length === expectedSignature.length &&
+      crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
+    if (!signatureMatches) {
       return NextResponse.json({ error: 'Invalid payment signature' }, { status: 400 })
     }
 
@@ -126,7 +129,7 @@ export async function POST(req: NextRequest) {
       quantity: order?.quantity ?? quantity,
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('Payment confirmation failed:', err)
+    return NextResponse.json({ error: 'We could not confirm your payment. Please contact us.' }, { status: 500 })
   }
 }
