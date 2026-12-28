@@ -1,3 +1,9 @@
+import { Fragment, Suspense } from 'react'
+
+import FoundersLink from '@/components/founders/FoundersLink'
+
+const LINK_CLASS = 'inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200'
+
 /** The one footer for every public page. Where the phone menu floats at the foot, it leaves room for it. */
 export default function SubFooter() {
   const year = new Date().getFullYear()
@@ -27,13 +33,11 @@ export default function SubFooter() {
           {/* Links */}
           <nav className="flex flex-wrap items-center justify-center gap-x-6">
             {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200"
-              >
-                {link.label}
-              </a>
+              <Fragment key={link.label}>
+                <a href={link.href} className={LINK_CLASS}>{link.label}</a>
+                {/* Looked up on its own, so the footer never waits for it */}
+                {link.href === '/about' && <Suspense><FoundersLink className={LINK_CLASS}>Founders</FoundersLink></Suspense>}
+              </Fragment>
             ))}
           </nav>
 

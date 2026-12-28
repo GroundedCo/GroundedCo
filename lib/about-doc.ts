@@ -192,7 +192,7 @@ const loose = (v: unknown): Loose => (v && typeof v === 'object' ? (v as Loose) 
 const list = (v: unknown): Loose[] => (Array.isArray(v) ? v.map(loose) : [])
 const str = (v: unknown, or = '') => (typeof v === 'string' ? v : or)
 // next/image stops the whole page for a picture from anywhere not listed in next.config.ts
-const photo = (v: unknown) =>
+export const photo = (v: unknown) =>
   /^(\/(?!\/)|https:\/\/(images\.unsplash\.com|grounded-api\.app\.vazhemadom\.com)\/)/.test(str(v)) ? str(v) : ''
 
 function readDoc(value: unknown): AboutDoc | null {

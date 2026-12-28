@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, Pencil } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { headingClass, hintClass, inputClass, labelClass, Notice, PageHead, panelClass, primaryClass, rugButtonClass, Tabs } from '@/components/admin/ui'
 
-type Tab = 'contact' | 'about' | 'privacy' | 'shipping'
+type Tab = 'contact' | 'about' | 'founders' | 'privacy' | 'shipping'
 
 interface ContactSettings {
   id?: string
@@ -38,6 +38,7 @@ const PAGE_DEFAULTS: SitePage = { slug: '', title: '', content: '' }
 const TABS = [
   { key: 'contact', label: 'Contact' },
   { key: 'about', label: 'About' },
+  { key: 'founders', label: 'Founders' },
   { key: 'privacy', label: 'Privacy' },
   { key: 'shipping', label: 'Shipping' },
 ] as const satisfies { key: Tab; label: string }[]
@@ -134,7 +135,7 @@ export default function AdminPagesPage() {
           <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }>
-        The words on your Contact, About, Privacy and Shipping pages.
+        The words on your Contact, About, Founders, Privacy and Shipping pages.
       </PageHead>
 
       <div className="max-w-4xl space-y-5">
@@ -171,6 +172,23 @@ export default function AdminPagesPage() {
               <Link href="/admin/pages/about" className={`${primaryClass} mt-5`}>
                 <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 Open the About editor
+              </Link>
+            </div>
+          )}
+
+          {tab === 'founders' && (
+            <div className="font-sans text-forest">
+              <h2 className={headingClass}>Edit it on the page itself</h2>
+              <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed">
+                The editor shows the founders page as visitors see it. Click any words to change or resize them, add each photo,
+                then click the face so it stays in view, and zoom or resize as you like.
+              </p>
+              <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed">
+                Visitors see the page, and its link in the footer, only once both founders have a photo and a testimonial and it is set to show.
+              </p>
+              <Link href="/admin/pages/founders" className={`${primaryClass} mt-5`}>
+                <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                Open the Founders editor
               </Link>
             </div>
           )}
