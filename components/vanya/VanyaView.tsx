@@ -3,7 +3,9 @@ import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 
 import LoopVideo from './LoopVideo'
-import { heroPosition, vanyaSizeKey, type VanyaDoc, type VanyaList } from '@/lib/vanya-doc'
+import VaazhaPlate from './VaazhaPlate'
+import VanyaSteps from './VanyaSteps'
+import { VAAZHA, vanyaSizeKey, type VanyaDoc, type VanyaList } from '@/lib/vanya-doc'
 
 /** What the admin editor puts in place of the words, and beside the photographs and lists. */
 export interface VanyaEdit {
@@ -24,7 +26,7 @@ const NoPhoto = () => <div className="flex size-full items-center justify-center
 
 /** Everything on /vanya between the bar at the top and the footer. */
 export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEdit }) {
-  const { page, fibres, gallery, details } = doc
+  const { page, fibres, steps, gallery, details } = doc
   const words = (path: string, value: string, label: string, multi = false) => (edit ? edit.text({ path, value, label, multi }) : value)
   /** The size chosen in admin, for the classes that multiply by --size. */
   const sized = (path: string) => ({ '--size': (doc.sizes[vanyaSizeKey(path)] ?? 100) / 100 }) as CSSProperties
@@ -32,26 +34,50 @@ export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEd
   const wideFirst = gallery.length > 1 && gallery.length % 2 === 1
   const Button = edit ? 'span' : Link
 
+  /** The page opens with the drawing beside its title, or a photograph right across above it */
+  const drawn = doc.hero === VAAZHA
+  const title = (size: string) => (
+    <>
+      {(page.eyebrow || edit) && <p style={sized('page.eyebrow')} className="text-[length:calc(0.8125rem*var(--size))] font-bold uppercase tracking-[0.2em] text-forest/80 sm:text-[length:calc(0.875rem*var(--size))]">{words('page.eyebrow', page.eyebrow, 'Small line above the title')}</p>}
+      <h1 style={sized('page.title')} className={`${HEADING} mt-4 ${size}`}>{words('page.title', page.title, 'Title', true)}</h1>
+    </>
+  )
+  const intro = (page.intro || edit) && <p style={sized('page.intro')} className={`${BODY} text-[length:calc(1.0625rem*var(--size))] lg:text-[length:calc(1.1875rem*var(--size))]`}>{words('page.intro', page.intro, 'Introduction', true)}</p>
+
   return (
     <>
-      {(doc.hero || edit) && (
-        <div data-nav-theme="dark">
-          <div style={sized('hero.height')} className="relative h-[calc(30rem*var(--size))] overflow-hidden bg-sage md:h-[calc(clamp(34rem,64vw,56rem)*var(--size))]">
-            {doc.hero
-              ? <Image src={doc.hero} alt="The Vanya rug in a room" fill preload={!edit} quality={90} sizes="100vw" className="object-cover" style={{ objectPosition: heroPosition(doc.hero) }} />
-              : <NoPhoto />}
+      {drawn ? (
+        <section data-nav-theme="light" className="bg-olive py-10 md:py-18">
+          <div className={`${WIDE} grid grid-cols-[minmax(0,1fr)] items-center gap-10 md:grid-cols-2 lg:gap-16`}>
+            <div>
+              <VaazhaPlate preload={!edit} />
+              {edit && <div className="mx-auto mt-3 flex max-w-[560px] flex-wrap gap-2">{edit.photo('hero', 'the top of the page', 3 / 2)}</div>}
+            </div>
+            <div>
+              {title('text-[length:calc(clamp(4.25rem,8.75vw,7.5rem)*var(--size))]')}
+              {intro && <div className="mt-6">{intro}</div>}
+            </div>
           </div>
-          {edit && <div className="flex flex-wrap items-center gap-2 bg-olive px-6 py-3 md:px-12">{edit.photo('hero', 'the large photo', 3 / 2)}{edit.size('hero-height', 'Photo height')}</div>}
-        </div>
-      )}
+        </section>
+      ) : (
+        <>
+          {(doc.hero || edit) && (
+            <div data-nav-theme="dark">
+              <div style={sized('hero.height')} className="relative h-[calc(30rem*var(--size))] overflow-hidden bg-sage md:h-[calc(clamp(34rem,64vw,56rem)*var(--size))]">
+                {doc.hero
+                  ? <Image src={doc.hero} alt="The Vanya rug in a room" fill preload={!edit} quality={90} sizes="100vw" className="object-cover" />
+                  : <NoPhoto />}
+              </div>
+              {edit && <div className="flex flex-wrap items-center gap-2 bg-olive px-6 py-3 md:px-12">{edit.photo('hero', 'the large photo', 3 / 2)}{edit.size('hero-height', 'Photo height')}</div>}
+            </div>
+          )}
 
-      <section data-nav-theme="light" className={`${WIDE} grid grid-cols-[minmax(0,1fr)] gap-5 pb-16 pt-10 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-end md:gap-14 md:pb-24 md:pt-18 lg:gap-18`}>
-        <div>
-          {(page.eyebrow || edit) && <p style={sized('page.eyebrow')} className="text-[length:calc(0.8125rem*var(--size))] font-bold uppercase tracking-[0.2em] text-forest/80 sm:text-[length:calc(0.875rem*var(--size))]">{words('page.eyebrow', page.eyebrow, 'Small line above the title')}</p>}
-          <h1 style={sized('page.title')} className={`${HEADING} mt-4 text-[length:calc(clamp(4.25rem,10.3vw,8.25rem)*var(--size))]`}>{words('page.title', page.title, 'Title', true)}</h1>
-        </div>
-        {(page.intro || edit) && <p style={sized('page.intro')} className={`${BODY} text-[length:calc(1.0625rem*var(--size))] lg:text-[length:calc(1.1875rem*var(--size))]`}>{words('page.intro', page.intro, 'Introduction', true)}</p>}
-      </section>
+          <section data-nav-theme="light" className={`${WIDE} grid grid-cols-[minmax(0,1fr)] gap-5 pb-16 pt-10 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-end md:gap-14 md:pb-24 md:pt-18 lg:gap-18`}>
+            <div>{title('text-[length:calc(clamp(4.25rem,10.3vw,8.25rem)*var(--size))]')}</div>
+            {intro}
+          </section>
+        </>
+      )}
 
       {(fibres.length > 0 || edit) && (
         <section data-nav-theme="dark" className="bg-forest py-16 text-cream md:py-24">
@@ -80,7 +106,37 @@ export default function VanyaView({ doc, edit }: { doc: VanyaDoc; edit?: VanyaEd
         </section>
       )}
 
-      {(page.craftTitle || page.craft || doc.craftPhoto || edit) && (
+      {edit && (
+        <section data-nav-theme="light" className={`${WIDE} pt-12 md:pt-14`}>
+          <p className="mb-8 max-w-[60ch] text-[15px] leading-relaxed">From plant to rug: visitors see these one at a time as they scroll, ending with the photo and words below.</p>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-x-6">
+            {steps.map((step, i) => {
+              const called = step.name || `Step ${i + 1}`
+              return (
+                <li key={i} className="min-w-0">
+                  <div className="relative mb-4 aspect-square overflow-hidden">
+                    {step.photo ? <Image src={step.photo} alt="" fill sizes="(max-width: 767px) 50vw, 300px" className="object-contain" /> : <NoPhoto />}
+                  </div>
+                  <div className="mb-4 flex flex-wrap gap-2">{edit.photo(`steps.${i}.photo`, called, 1)}</div>
+                  <h3 style={sized('steps.name')} className={`${HEADING} text-[length:calc(clamp(1.6875rem,2.65vw,2.125rem)*var(--size))] text-maroon`}>{words(`steps.${i}.name`, step.name, 'Step')}</h3>
+                  <p style={sized('steps.text')} className={`${BODY} mt-2 text-[length:calc(1rem*var(--size))]`}>{words(`steps.${i}.text`, step.text, 'What happens', true)}</p>
+                  {edit.item('steps', i, called)}
+                </li>
+              )
+            })}
+          </ul>
+          {edit.add('steps', 'Add a step')}
+        </section>
+      )}
+
+      {!edit && steps.length > 0 ? (
+        <VanyaSteps
+          steps={[
+            ...steps.map((step) => ({ ...step, nameStyle: sized('steps.name'), textStyle: sized('steps.text') })),
+            ...(page.craftTitle || page.craft || doc.craftPhoto ? [{ photo: doc.craftPhoto, name: page.craftTitle, text: page.craft, nameStyle: sized('page.craftTitle'), textStyle: sized('page.craft') }] : []),
+          ]}
+        />
+      ) : (page.craftTitle || page.craft || doc.craftPhoto || edit) && (
         <section data-nav-theme="light" className={`${WIDE} grid grid-cols-[minmax(0,1fr)] items-center gap-8 py-12 md:gap-14 md:py-14 ${doc.craftPhoto || edit ? 'md:grid-cols-2' : 'md:py-24'}`}>
           {(doc.craftPhoto || edit) && (
             <div className="mx-auto w-full max-w-[500px]">
