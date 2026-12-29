@@ -16,6 +16,7 @@ import {
   MessagesSquare,
   Package,
   ReceiptText,
+  Snowflake,
   Spool,
   Tags,
   UsersRound,
@@ -53,6 +54,7 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/carousel', label: 'Carousel', icon: GalleryHorizontalEnd },
       { href: '/admin/pages', label: 'Pages', icon: FileText },
+      { href: '/admin/snowfall', label: 'Snowfall', icon: Snowflake },
       { href: '/admin/users', label: 'Users', icon: UsersRound },
     ],
   },

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/seo'
 import ClarityAnalytics from '@/components/ClarityAnalytics'
 import ScrollMemory from '@/components/ScrollMemory'
+import Snowfall from '@/components/Snowfall'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -54,6 +55,7 @@ export default function RootLayout({
         <div className="noise-overlay" aria-hidden="true" />
         <ClarityAnalytics />
         <ScrollMemory />
+        <Snowfall />
       </body>
     </html>
   )

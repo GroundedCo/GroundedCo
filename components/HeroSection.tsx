@@ -52,7 +52,7 @@ export default function HeroSection() {
       <div className="hero-scene relative min-h-0 flex-1 overflow-hidden">
         <div className="hero-stage">
           <Layer wide={groundWide} tall={groundTall} alt={heroAlt} />
-          <div className="hero-word" aria-hidden="true">
+          <div className="hero-word" data-snow-word="" aria-hidden="true">
             <RevealText text={WORD} overlayColor="text-maroon" fontSize="text-[length:var(--hero-type)]" />
           </div>
           <div className="hero-word hero-paint" aria-hidden="true">
@@ -67,7 +67,7 @@ export default function HeroSection() {
       </div>
 
       <div className="relative shrink-0 bg-forest">
-        <div className="hero-footing" aria-hidden="true">
+        <div className="hero-footing" data-snow-word="" aria-hidden="true">
           <RevealText text={WORD} textColor="text-forest" overlayColor="text-maroon" fontSize="text-[length:var(--hero-type)]" />
         </div>
 

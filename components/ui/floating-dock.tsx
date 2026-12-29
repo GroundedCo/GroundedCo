@@ -79,6 +79,7 @@ const FloatingDockMobile = ({
   return (
     <nav
       aria-label="Site"
+      data-snow-ledge=""
       className={cn(
         "flex items-center rounded-full border border-cream/20 bg-forest/85 p-1 shadow-[0_14px_34px_-10px_rgba(1,71,46,0.7),inset_0_1px_0_rgba(254,250,224,0.14)] backdrop-blur-xl backdrop-saturate-150 md:hidden",
         className,
@@ -142,6 +143,7 @@ const FloatingDockDesktop = ({ items, className }: { items: DockItem[]; classNam
   return (
     <motion.nav
       aria-label="Site"
+      data-snow-ledge=""
       onMouseMove={(e) => mouseX.set(e.pageX)}
       onMouseLeave={() => mouseX.set(Infinity)}
       className={cn(
