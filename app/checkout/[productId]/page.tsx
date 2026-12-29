@@ -67,21 +67,78 @@ export default async function CheckoutPage({
       <PageBar label="Back to Home" />
 
       {/* Hero product section */}
-      <section className="max-w-7xl mx-auto px-6 md:px-16 pt-12 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
+      <section className="max-w-7xl mx-auto px-6 md:px-16 pt-6 md:pt-12 lg:pb-20">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-20">
+          {/* On phones both columns open up into one: name, photos, price and order, then care.
+              The details come first here so that a screen reader meets the name first too */}
+          {/* Right: Product details */}
+          <div className="contents w-full lg:order-2 lg:flex lg:flex-col">
+            <div className="order-1 lg:order-none">
+              {/* Breadcrumb */}
+              <p className="font-sans text-forest/75 text-xs tracking-[0.25em] uppercase mb-4 font-bold">
+                Checkout · {product.badge ?? 'Featured'}
+              </p>
+
+              <h1 className="font-serif text-forest font-light leading-tight mb-2" style={{ fontSize: 'clamp(1.875rem, 5vw, 3rem)' }}>
+                {product.name}
+              </h1>
+              <p className="font-sans text-forest/75 text-sm lg:mb-4">{product.subtitle}</p>
+            </div>
+
+            <div className="order-3 min-w-0 lg:order-none">
+              {/* Animated Price */}
+              <AnimatedPrice price={product.price} />
+
+              {/* Interactive client component: tabs + quantity + order */}
+              <div className="mb-8">
+                <CheckoutClient product={product} />
+              </div>
+
+              <HowItsMade product={product} />
+
+              {/* Description */}
+              <p className="font-sans text-forest/70 text-sm leading-relaxed mb-8">
+                {product.description}
+              </p>
+
+              {/* Quick Specs Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                {[
+                  { label: 'Material', value: product.material },
+                  { label: 'Dimensions', value: product.dimensions },
+                  { label: 'Weight', value: product.weight },
+                  { label: 'Technique', value: product.technique },
+                  { label: 'Pile Height', value: product.pileHeight },
+                  { label: 'Origin', value: product.origin },
+                ].map((spec) => (
+                  <div key={spec.label} className="py-3 border-b border-forest/10">
+                    <p className="font-sans text-forest/75 text-xs tracking-wider uppercase mb-1 font-bold">
+                      {spec.label}
+                    </p>
+                    <p className="font-sans text-forest text-sm font-semibold">{spec.value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {/* Left: Product image slideshow + Care Guide */}
-          <div className="flex min-w-0 flex-col gap-4">
-            <ImageSlideshow
-              images={[product.image, ...(product.photos ?? [])]}
-              alt={product.name}
-              badge={product.badge}
-            />
+          <div className="contents min-w-0 lg:order-1 lg:flex lg:flex-col lg:gap-4">
+            <div className="order-2 min-w-0 lg:order-none">
+              <ImageSlideshow
+                images={[product.image, ...(product.photos ?? [])]}
+                alt={product.name}
+                badge={product.badge}
+              />
+            </div>
 
             {/* Care Guide / Delivery tabs */}
-            <CareGuideClient product={product} />
+            <div className="order-4 lg:order-none">
+              <CareGuideClient product={product} />
+            </div>
 
             {/* Trust strip */}
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 py-4 border border-forest/15 rounded-xl bg-forest/5">
+            <div className="order-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 py-4 border border-forest/15 rounded-xl bg-forest/5 lg:order-none">
               <div className="flex items-center gap-2 text-forest/60">
                 <svg className="w-4 h-4 text-forest" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
@@ -104,52 +161,6 @@ export default async function CheckoutPage({
             </div>
           </div>
 
-          {/* Right: Product details */}
-          <div className="flex flex-col w-full">
-            {/* Breadcrumb */}
-            <p className="font-sans text-forest/75 text-xs tracking-[0.25em] uppercase mb-4 font-bold">
-              Checkout · {product.badge ?? 'Featured'}
-            </p>
-
-            <h1 className="font-serif text-forest font-light leading-tight mb-2" style={{ fontSize: 'clamp(1.875rem, 5vw, 3rem)' }}>
-              {product.name}
-            </h1>
-            <p className="font-sans text-forest/75 text-sm mb-4">{product.subtitle}</p>
-
-            {/* Animated Price */}
-            <AnimatedPrice price={product.price} />
-
-            {/* Interactive client component: tabs + quantity + order */}
-            <div className="mb-8">
-              <CheckoutClient product={product} />
-            </div>
-
-            <HowItsMade product={product} />
-
-            {/* Description */}
-            <p className="font-sans text-forest/70 text-sm leading-relaxed mb-8">
-              {product.description}
-            </p>
-
-            {/* Quick Specs Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              {[
-                { label: 'Material', value: product.material },
-                { label: 'Dimensions', value: product.dimensions },
-                { label: 'Weight', value: product.weight },
-                { label: 'Technique', value: product.technique },
-                { label: 'Pile Height', value: product.pileHeight },
-                { label: 'Origin', value: product.origin },
-              ].map((spec) => (
-                <div key={spec.label} className="py-3 border-b border-forest/10">
-                  <p className="font-sans text-forest/75 text-xs tracking-wider uppercase mb-1 font-bold">
-                    {spec.label}
-                  </p>
-                  <p className="font-sans text-forest text-sm font-semibold">{spec.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
         <LooseThread shape="dropShort" className="relative left-1/2 block h-31 w-97.5 max-w-none -translate-x-1/2 lg:hidden" />
       </section>
