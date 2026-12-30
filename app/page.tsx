@@ -1,4 +1,5 @@
 import HeroSection from '@/components/HeroSection'
+import Preloader        from '@/components/Preloader'
 import InfiniteCarousel from '@/components/InfiniteCarousel'
 import VanyaSection     from '@/components/VanyaSection'
 import StorySection     from '@/components/StorySection'
@@ -42,6 +43,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-cream">
+      <Preloader />
       <JsonLd data={SITE_JSON_LD} />
       <SiteDock />
       <HeroSection />

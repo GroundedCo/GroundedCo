@@ -1,0 +1,122 @@
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* over the dock and the snow */
+  display: none;
+  overflow: hidden;
+  container-type: size;
+}
+
+:global(:root[data-loom]) .preloader {
+  display: block;
+}
+
+.half {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  overflow: hidden;
+  background: var(--color-forest);
+}
+
+/* A pixel under the other half, so no gap shows down the middle */
+.left {
+  width: calc(50% + 1px);
+}
+
+.right {
+  left: 50%;
+}
+
+.loom {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100cqw;
+}
+
+.right .loom {
+  left: -50cqw;
+}
+
+.thread {
+  position: absolute;
+  inset: 0 auto 0;
+  width: 1px;
+  background: var(--color-cream);
+  opacity: 0.3;
+  transform-origin: top;
+  animation: drop 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Half as many on a phone, where they would crowd together */
+@container (max-width: 40rem) {
+  .thread:nth-of-type(odd) {
+    display: none;
+  }
+}
+
+@keyframes drop {
+  from { transform: scaleY(0); }
+}
+
+.row {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: min(19cqw, 38cqh);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--color-cream);
+  visibility: hidden;
+}
+
+/* Drawn here rather than written in the page, so the name is not repeated 28 times in its text */
+.row::before {
+  content: 'GROUNDED';
+}
+
+:global(:root[data-weft]) .row {
+  visibility: visible;
+  animation: weave 180ms linear both;
+}
+
+@keyframes weave {
+  from { clip-path: inset(var(--top) var(--right) var(--bottom) var(--left)); }
+  to { clip-path: inset(var(--top) 0% var(--bottom) 0%); }
+}
+
+:global(:root[data-loom='part']) .half {
+  animation: part 950ms cubic-bezier(0.76, 0, 0.24, 1) 200ms both;
+}
+
+.left { --away: -101%; }
+.right { --away: 101%; }
+
+@keyframes part {
+  to { transform: translateX(var(--away)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread {
+    animation: none;
+  }
+
+  .row,
+  :global(:root[data-weft]) .row {
+    visibility: visible;
+    animation: none;
+    clip-path: inset(var(--top) 0% var(--bottom) 0%);
+  }
+
+  :global(:root[data-loom='part']) .preloader {
+    opacity: 0;
+    transition: opacity 400ms ease-out;
+  }
+
+  :global(:root[data-loom='part']) .half {
+    animation: none;
+  }
+}
