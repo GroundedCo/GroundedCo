@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore, ViewTransition, type CSSProperties } from 'react'
 
+import { onSpine, type PartnerLogo } from '@/lib/partner-logo'
 import type { Partner } from '@/lib/partners-doc'
 
 import s from './Partners.module.css'
@@ -21,6 +22,16 @@ const COVERS = [['forest', 'cream'], ['sage', 'forest'], ['moss', 'forest'], ['o
 /** The book last opened, so coming back from a portfolio returns to it. */
 let lastOpened = ''
 const remember = (id: string) => { lastOpened = id }
+
+/** A partner's logo at the head of their spine. The name beside it says whose it is. */
+function SpineLogo({ logo }: { logo: PartnerLogo }) {
+  const { turned, width, height } = onSpine(logo)
+  return (
+    <span className={s.spineLogo} style={turned ? { width: height, height: width } : { width, height }}>
+      <Image src={logo.src} alt="" loading="eager" quality={90} width={width} height={height} sizes={`${width}px`} className={turned ? s.turned : undefined} style={{ width, height }} />
+    </span>
+  )
+}
 
 /**
  * Every partner: panels side by side on wide screens; on phones a shelf of books, one open and the
@@ -66,7 +77,7 @@ export default function PartnersList({ partners }: { partners: Partner[] }) {
       </ul>
 
       <div ref={shelf} className={s.shelf}>
-        <ul className={s.track} style={{ '--spines': partners.length - 1, '--fit': Math.min(partners.length - 1, 3.5) } as CSSProperties}>
+        <ul className={s.track} style={{ '--spines': partners.length - 1, '--fit': Math.min(partners.length - 1, 2.5) } as CSSProperties}>
           {partners.map((p, i) => {
             const isOpen = i === open
             const [ground, ink] = COVERS[i % COVERS.length]
@@ -77,7 +88,8 @@ export default function PartnersList({ partners }: { partners: Partner[] }) {
                 className={`${s.book} ${isOpen ? s.open : i === before ? s.going : ''}`}
                 style={{ '--i': i, '--k': i < open ? i : i - 1, '--ground': `var(--color-${ground})`, '--ink': `var(--color-${ink})` } as CSSProperties}
               >
-                <button type="button" inert={isOpen} onClick={() => choose(i)} aria-label={`Open ${p.name}, ${p.practice}`} className={s.spine}>
+                <button type="button" inert={isOpen} onClick={() => choose(i)} aria-label={`Open ${p.name}, ${p.practice}`} className={`${s.spine} ${p.logo ? s.branded : ''}`} style={p.logo ? { background: p.logo.ground, color: p.logo.ink } : undefined}>
+                  {p.logo && <SpineLogo logo={p.logo} />}
                   <b>{p.name}</b>
                   <small>{p.practice}</small>
                 </button>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Plus, X } from 'lucide-react'
 
 import ImageUpload from '@/components/admin/ImageUpload'
+import LogoUpload from '@/components/admin/partners/LogoUpload'
 import { Monogram } from '@/components/admin/cloth'
 import { buttonClass, dangerClass, EmptyLoom, headingClass, hintClass, inputClass, labelClass, LoadingRows, Notice, panelClass, primaryClass } from '@/components/admin/ui'
 import VideoUpload from '@/components/admin/vanya-editor/VideoUpload'
@@ -162,6 +163,7 @@ export default function ShowcasePanel({ start, onStarted }: { start: Partial<Par
             <p className={labelClass}>Main photo</p>
             <ImageUpload key={draft.photo || 'empty'} currentUrl={draft.photo} folder="partners" onUpload={(photo) => set({ photo })} />
             <p className={`${hintClass} mt-2`}>Their latest project. Keep the subject in the middle: phones and computers trim the sides differently.</p>
+            <div className="mt-6"><LogoUpload logo={draft.logo} onChange={(logo) => set({ logo })} /></div>
           </div>
           <div className="space-y-4">
             {field('name', 'Studio name')}

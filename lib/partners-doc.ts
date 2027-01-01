@@ -1,4 +1,5 @@
-import { photo } from './about-doc'
+import { photo } from './about-doc.ts'
+import type { PartnerLogo } from './partner-logo.ts'
 
 /**
  * The studios shown at /partners, each with a page of its own. Edited in /admin/partners and kept
@@ -20,6 +21,8 @@ export interface Partner {
   city: string
   about: string
   photo: string
+  /** On their closed book on phones. Without one the book keeps our colours. */
+  logo: PartnerLogo | null
   phone: string
   email: string
   instagram: string
@@ -30,7 +33,7 @@ export interface Partner {
 }
 
 export const EMPTY_PARTNER: Omit<Partner, 'id'> = {
-  slug: '', shown: false, name: '', practice: '', city: '', about: '', photo: '',
+  slug: '', shown: false, name: '', practice: '', city: '', about: '', photo: '', logo: null,
   phone: '', email: '', instagram: '', website: '', work: [],
   made: { photo: '', video: '', text: '', rug: '', size: '', material: '' },
 }
@@ -106,13 +109,22 @@ type Loose = Record<string, unknown>
 const loose = (v: unknown): Loose => (v && typeof v === 'object' ? (v as Loose) : {})
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
+function readLogo(value: unknown): PartnerLogo | null {
+  const l = loose(value)
+  const src = photo(l.src)
+  const size = (v: unknown) => (typeof v === 'number' && v > 0 && Number.isFinite(v) ? v : 0)
+  const colour = (v: unknown) => (/^#[\da-f]{6}$/i.test(str(v)) ? str(v) : '')
+  const logo = { src, width: size(l.width), height: size(l.height), ground: colour(l.ground), ink: colour(l.ink) }
+  return Object.values(logo).every(Boolean) ? logo : null
+}
+
 function readPartner(value: unknown): Partner | null {
   const p = loose(value)
   const made = loose(p.made)
   if (!str(p.id) || !str(p.slug)) return null
   return {
     id: str(p.id), slug: str(p.slug), shown: p.shown === true,
-    name: str(p.name), practice: str(p.practice), city: str(p.city), about: str(p.about), photo: photo(p.photo),
+    name: str(p.name), practice: str(p.practice), city: str(p.city), about: str(p.about), photo: photo(p.photo), logo: readLogo(p.logo),
     phone: str(p.phone), email: str(p.email), instagram: str(p.instagram), website: str(p.website),
     work: (Array.isArray(p.work) ? p.work : []).map(loose)
       .map((w) => ({ photo: photo(w.photo), name: str(w.name), place: str(w.place) }))

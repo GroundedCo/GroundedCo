@@ -1,4 +1,4 @@
-import { parseAbout, splitTitle } from './about-content'
+import { parseAbout, splitTitle } from './about-content.ts'
 
 /**
  * The About page with a place of its own for every word and photograph, edited in

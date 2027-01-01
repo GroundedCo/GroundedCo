@@ -123,9 +123,9 @@
 
 .track {
   --move: cubic-bezier(0.76, 0, 0.24, 1);
-  --spine: 46px;
-  --step: 50px;
-  /* Past four spines the last one shows by half, so it is clear the shelf goes on */
+  --spine: 52px;
+  --step: 56px;
+  /* Past two spines the last one shows by half, so it is clear the shelf goes on */
   --open: calc(100cqw - var(--fit) * var(--step));
   position: relative;
   width: calc(var(--open) + var(--spines) * var(--step));
@@ -187,6 +187,40 @@
 .spine small {
   min-height: 0;
   font-size: 0.9375rem;
+}
+
+/* A spine in the partner's own colour. The hairline keeps pale ones apart from the page. */
+.branded {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-forest) 16%, transparent);
+  gap: 0.625rem;
+  padding-top: 0.875rem;
+}
+
+/* The logo leads, so the words step back and have room to be read whole */
+.branded b {
+  max-height: 46%;
+  font-size: 1.125rem;
+}
+
+.branded small {
+  font-size: 0.875rem;
+}
+
+.spineLogo {
+  position: relative;
+  flex: none;
+  writing-mode: horizontal-tb;
+}
+
+.spineLogo img {
+  max-width: none;
+}
+
+.turned {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .open .spine {
