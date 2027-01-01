@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/partner-pdf/partner-registry.html"
+        ],
+        "createdAt": "2026-12-30T10:30:46.012Z",
+        "reason": "Claude triage: print pages; text is inset 13-18mm by inner wrappers, checked in rendered PDF"
+      }
+    ]
+  }
+}
