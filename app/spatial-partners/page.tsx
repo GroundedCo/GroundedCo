@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { Suspense } from 'react'
 
 import PageBar from '@/components/PageBar'
 import SpatialPartnerForm from '@/components/SpatialPartnerForm'
 import SubFooter from '@/components/SubFooter'
+import PartnersLink from '@/components/partners/PartnersLink'
 import RoomPlan from '@/components/partners/RoomPlan'
 import YarnLibrary from '@/components/partners/YarnLibrary'
 import { getFeaturedProducts } from '@/data/products'
@@ -43,12 +45,17 @@ export default async function SpatialPartnersPage() {
           <p className="mt-4 max-w-[30rem] text-[17px] leading-[1.7] text-forest/80 text-pretty">
             Try it here: pull a corner of the rug to size it.
           </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
           <a
             href="#register"
-            className="mt-8 inline-flex h-14 items-center justify-center rounded-full bg-forest px-9 text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-cream transition-colors duration-300 hover:bg-sage hover:text-forest"
+            className="inline-flex h-14 items-center justify-center rounded-full bg-forest px-9 text-xs font-bold uppercase tracking-[0.16em] whitespace-nowrap text-cream transition-colors duration-300 hover:bg-sage hover:text-forest"
           >
             Register your practice
           </a>
+          <Suspense>
+            <PartnersLink className="inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.16em] underline decoration-forest/35 decoration-1 underline-offset-8 transition-colors duration-300 hover:decoration-forest">Meet our partners</PartnersLink>
+          </Suspense>
+          </div>
         </header>
 
         <RoomPlan templates={templates.slice(0, 4)} />

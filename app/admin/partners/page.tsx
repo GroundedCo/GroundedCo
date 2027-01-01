@@ -1,13 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Mail, Phone } from 'lucide-react'
+import { Globe, Mail, Phone } from 'lucide-react'
 
 import { Monogram } from '@/components/admin/cloth'
+import ShowcasePanel from '@/components/admin/partners/ShowcasePanel'
 import {
   buttonClass, Drawer, EmptyLoom, inputClass, labelClass, linkClass, LoadingRows, Notice, PageHead, panelClass,
-  Part, primaryClass, RefreshButton, rowClass, SearchField, StatusStrip, StatusTag, tdClass, thClass, type Tone,
+  Part, primaryClass, RefreshButton, rowClass, SearchField, StatusStrip, StatusTag, Tabs, tdClass, thClass, type Tone,
 } from '@/components/admin/ui'
+import type { Partner as ShownPartner } from '@/lib/partners-doc'
 import { createClient } from '@/lib/supabase/client'
 import {
   PARTNER_STATUSES,
@@ -42,6 +44,11 @@ const STATUS_TONE: Record<PartnerStatus, Tone> = {
 
 const STATUS_OPTIONS = Object.keys(PARTNER_STATUSES) as PartnerStatus[]
 
+const TABS = [
+  { key: 'registrations', label: 'Registrations' },
+  { key: 'website', label: 'On the website' },
+] as const
+
 const label = <T extends Record<string, string>>(map: T, key: string) => map[key as keyof T] ?? key
 
 function formatDate(iso: string) {
@@ -59,6 +66,16 @@ export default function AdminPartnersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | PartnerStatus>('all')
   const [selected, setSelected] = useState<Partner | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('registrations')
+  const [adding, setAdding] = useState<Partial<ShownPartner> | null>(null)
+  const added = useCallback(() => setAdding(null), [])
+
+  /** Starts a studio on the website from what they registered with. */
+  function addToWebsite(p: Partner) {
+    setAdding({ name: p.studio_name, practice: label(PRACTICE_TYPES, p.practice_type), city: p.regions, phone: p.phone, email: p.email, website: p.portfolio_url })
+    setSelected(null)
+    setTab('website')
+  }
 
   const load = useCallback(async () => {
     const { data, error: fetchError } = await supabase
@@ -123,7 +140,14 @@ export default function AdminPartnersPage() {
         {partners.length} {partners.length === 1 ? 'practice' : 'practices'} registered for early One of 1 previews and commissions.
       </PageHead>
 
-      <div className="space-y-5">
+      <Tabs label="Spatial partners" tabs={TABS} value={tab} onChange={setTab} />
+
+      {/* Kept in the page while hidden, so an unsaved studio is still there on return */}
+      <div hidden={tab !== 'website'} className="mt-5 max-w-5xl">
+        <ShowcasePanel start={adding} onStarted={added} />
+      </div>
+
+      <div hidden={tab !== 'registrations'} className="mt-5 space-y-5">
         <StatusStrip
           label="Filter practices by status"
           options={STATUS_OPTIONS.map(key => ({ key, label: PARTNER_STATUSES[key], tone: STATUS_TONE[key], count: counts[key] }))}
@@ -193,6 +217,11 @@ export default function AdminPartnersPage() {
             >
               {STATUS_OPTIONS.map(s => <option key={s} value={s}>{PARTNER_STATUSES[s]}</option>)}
             </select>
+          </Part>
+
+          <Part title="On the website">
+            <p>Start their page with these details. Nothing is public until you save it and choose to show it.</p>
+            <button type="button" onClick={() => addToWebsite(selected)} className={`${buttonClass} mt-3`}><Globe className="size-4" strokeWidth={1.75} aria-hidden="true" />Add to the website</button>
           </Part>
 
           <Part title="Their work">

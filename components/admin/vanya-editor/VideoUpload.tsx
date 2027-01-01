@@ -10,7 +10,7 @@ const MOST_MB = 30
 const TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/webm': 'webm' } // the ones every browser plays
 
 /** Chooses a video and stores it beside the photographs. */
-export default function VideoUpload({ trigger, label, onUpload }: { trigger: string; label: string; onUpload: (url: string) => void }) {
+export default function VideoUpload({ trigger, label, onUpload, folder = 'vanya' }: { trigger: string; label: string; onUpload: (url: string) => void; folder?: string }) {
   const [uploading, setUploading] = useState(false)
 
   const upload = async (file: File) => {
@@ -20,7 +20,7 @@ export default function VideoUpload({ trigger, label, onUpload }: { trigger: str
     setUploading(true)
     try {
       const bucket = createClient().storage.from('product-images')
-      const name = `vanya/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const name = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
       const { error } = await bucket.upload(name, file, { contentType: file.type })
       if (error) throw error
       onUpload(bucket.getPublicUrl(name).data.publicUrl)

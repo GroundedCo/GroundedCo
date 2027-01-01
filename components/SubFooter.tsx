@@ -1,6 +1,7 @@
 import { Fragment, Suspense } from 'react'
 
 import FoundersLink from '@/components/founders/FoundersLink'
+import PartnersLink from '@/components/partners/PartnersLink'
 
 const LINK_CLASS = 'inline-flex min-h-11 items-center font-sans font-bold text-forest/75 text-xs tracking-[0.2em] uppercase hover:text-forest transition-colors duration-200'
 
@@ -35,8 +36,9 @@ export default function SubFooter() {
             {links.map((link) => (
               <Fragment key={link.label}>
                 <a href={link.href} className={LINK_CLASS}>{link.label}</a>
-                {/* Looked up on its own, so the footer never waits for it */}
+                {/* Looked up on their own, so the footer never waits for them */}
                 {link.href === '/about' && <Suspense><FoundersLink className={LINK_CLASS}>Founders</FoundersLink></Suspense>}
+                {link.href === '/art-and-the-artist' && <Suspense><PartnersLink className={LINK_CLASS}>Partners</PartnersLink></Suspense>}
               </Fragment>
             ))}
           </nav>

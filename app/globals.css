@@ -1861,3 +1861,25 @@ a:is(:hover, :focus-visible) > .strand,
   box-decoration-break: clone;
   color: var(--color-maroon);
 }
+
+/* ─── Partners ──────────────────────────────────────── */
+/* The photo chosen on the partners page grows into the top of that partner's own */
+::view-transition-group(.partner-photo) {
+  animation-duration: 0.75s;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+::view-transition-old(.partner-photo),
+::view-transition-new(.partner-photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.partner-photo),
+  ::view-transition-old(.partner-photo),
+  ::view-transition-new(.partner-photo) {
+    animation: none;
+  }
+}
