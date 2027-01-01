@@ -7,7 +7,7 @@ import { headingClass, hintClass, inputClass, labelClass, LoadingRows, Notice, P
 import { isSnowing, readSnow, SNOW_SLUG } from '@/lib/snow/settings'
 import { createClient } from '@/lib/supabase/client'
 import type { Weather } from '@/lib/weather/forecast'
-import { DEFAULT_WEATHER, KINDS, PLACES, readPlace, readWeather, WEATHER_SLUG, type Kind, type Place } from '@/lib/weather/settings'
+import { DEFAULT_WEATHER, HOT, KINDS, NOTE_KINDS, NOTE_MAX, PLACES, readNotes, readPlace, readWeather, WEATHER_SLUG, type Kind, type Notes, type Place, type WeatherSettings } from '@/lib/weather/settings'
 
 const LOOKS: Record<Kind, { name: string; look: string }> = {
   sunny: { name: 'Sunny', look: 'Palm shade sways over the home page photo. Other pages stay plain.' },
@@ -20,14 +20,15 @@ const LOOKS: Record<Kind, { name: string; look: string }> = {
 }
 
 const ELSEWHERE = 'elsewhere'
+const sameNotes = (a: Notes, b: Notes) => NOTE_KINDS.every((k) => a[k] === b[k])
 const samePlace = (a: Place, b: Place) => a.lat === b.lat && a.lon === b.lon && a.name === b.name
 
 /** The form as typed. Coordinates stay text until they are checked. */
-interface Form { enabled: boolean; choice: string; name: string; lat: string; lon: string }
-const formOf = ({ enabled, place }: { enabled: boolean; place: Place }): Form => ({
+interface Form { enabled: boolean; choice: string; name: string; lat: string; lon: string; notes: Notes }
+const formOf = ({ enabled, place, notes }: WeatherSettings): Form => ({
   enabled,
   choice: PLACES.some((p) => samePlace(p, place)) ? place.name : ELSEWHERE,
-  name: place.name, lat: String(place.lat), lon: String(place.lon),
+  name: place.name, lat: String(place.lat), lon: String(place.lon), notes,
 })
 const numberIn = (text: string) => (text.trim() ? Number(text) : NaN)
 
@@ -61,13 +62,13 @@ export default function AdminWeatherPage() {
 
   const set = (patch: Partial<Form>) => setForm((f) => f && { ...f, ...patch })
   const place = form && placeOf(form)
-  const changed = !!form && (form.enabled !== live.enabled || !place || !samePlace(place, live.place))
+  const changed = !!form && (form.enabled !== live.enabled || !place || !samePlace(place, live.place) || !sameNotes(readNotes(form.notes), live.notes))
 
   const save = async () => {
     if (!form || !place) return
     setSaving(true)
     setError('')
-    const settings = { enabled: form.enabled, place }
+    const settings = { enabled: form.enabled, place, notes: readNotes(form.notes) }
     const { error } = await supabase
       .from('site_pages')
       .upsert({ slug: WEATHER_SLUG, title: 'Weather', content: JSON.stringify(settings), updated_at: new Date().toISOString() }, { onConflict: 'slug' })
@@ -127,6 +128,23 @@ export default function AdminWeatherPage() {
                 )}
                 {place ? <Now key={`${place.lat},${place.lon}`} place={place} /> : <p className={hintClass}>Fill in all three to see the weather there.</p>}
               </div>
+
+              <details className="border-t border-forest/15 pt-5">
+                <summary className="cursor-pointer font-sans text-[15px] font-semibold text-forest">
+                  Notes on the making ({Object.keys(readNotes(form.notes)).length} of {NOTE_KINDS.length} written)
+                </summary>
+                <p className={`${hintClass} mt-2`}>
+                  What each weather means for the work, from the people who make the rugs. Visitors tap the weather on the home page to read it. Where a box is empty, there is nothing to tap.
+                </p>
+                <div className="mt-4 space-y-4">
+                  {NOTE_KINDS.map((kind) => (
+                    <label key={kind} className="block">
+                      <span className={labelClass}>{kind === 'hot' ? `Very hot (${HOT}°C and above, sunny or cloudy)` : LOOKS[kind].name}</span>
+                      <textarea rows={3} maxLength={NOTE_MAX} value={form.notes[kind] ?? ''} onChange={(e) => set({ notes: { ...form.notes, [kind]: e.target.value } })} className={inputClass} />
+                    </label>
+                  ))}
+                </div>
+              </details>
 
               {form.enabled && snowing && <Notice>Snowfall is running, so visitors see snow instead of the weather until it ends.</Notice>}
 

@@ -2,48 +2,49 @@
 
 import { useSyncExternalStore } from 'react'
 
-import type { Weather } from './forecast'
-import { isKind, previewedKind, type Kind } from './settings'
-
-/** The weather as visitors see it. Trying a kind out from admin has no temperature, as it is not real. */
-export interface LiveWeather { kind: Kind; temperature: number | null }
+import { isKind, previewedKind, type SiteWeather } from './settings'
 
 const REFRESH = 15 * 60_000
 
-let now: LiveWeather | null = null
+let now: SiteWeather | null = null
+let looked = 0
 let timer: ReturnType<typeof setInterval> | undefined
 const watching = new Set<() => void>()
 
-function set(next: LiveWeather | null) {
-  if (next?.kind === now?.kind && next?.temperature === now?.temperature) return
+function set(next: SiteWeather | null) {
+  if (JSON.stringify(next) === JSON.stringify(now)) return
   now = next
   watching.forEach((changed) => changed())
 }
 
 async function look() {
   const asked = previewedKind()
-  if (asked) {
-    clearInterval(timer)
-    return set({ kind: asked, temperature: null })
-  }
+  if (asked && now?.kind !== asked) set({ kind: asked, temperature: null, humidity: null, note: null })
   if (document.hidden) return
+  looked = Date.now()
   try {
-    const res = await fetch('/api/weather')
-    const { weather } = (await res.json()) as { weather: Weather | null }
+    const res = await fetch(asked ? `/api/weather?weather=${asked}` : '/api/weather')
+    const { weather } = (await res.json()) as { weather: SiteWeather | null }
     set(weather && isKind(weather.kind) ? weather : null)
   } catch {} // no weather is fine
 }
+
+/** A page opened in a background tab, or left there a while, looks when it is next seen. */
+const seen = () => { if (!document.hidden && Date.now() - looked >= REFRESH) look() }
 
 /** One check for everything on the page that follows the weather, so the words and the effect always agree. */
 function watch(changed: () => void) {
   watching.add(changed)
   if (watching.size === 1) {
     timer = setInterval(look, REFRESH)
+    document.addEventListener('visibilitychange', seen)
     look()
   }
   return () => {
     watching.delete(changed)
-    if (!watching.size) clearInterval(timer)
+    if (watching.size) return
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', seen)
   }
 }
 

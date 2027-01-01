@@ -2,8 +2,8 @@ import { type Kind, type Place } from './settings.ts'
 
 /** The weather at a place now, from MET Norway's hourly forecast (api.met.no; credit required). Server only. */
 
-export interface Hour { at: number; symbol: string; temperature: number }
-export interface Weather { kind: Kind; temperature: number }
+export interface Hour { at: number; symbol: string; temperature: number; humidity: number | null }
+export interface Weather { kind: Kind; temperature: number; humidity: number | null }
 
 /** Whether the sun is down at a place, to within a few minutes. */
 export function isNight({ lat, lon }: Pick<Place, 'lat' | 'lon'>, now: Date) {
@@ -30,10 +30,10 @@ export function kindOf(symbol: string, night: boolean): Kind {
 
 /** The hours in a forecast that say what the weather will be. Throws if it is not a forecast. */
 export function readHours(forecast: unknown): Hour[] {
-  type Entry = { time: string; data: { instant: { details: { air_temperature: number } }; next_1_hours?: { summary: { symbol_code: string } } } }
+  type Entry = { time: string; data: { instant: { details: { air_temperature: number; relative_humidity?: number } }; next_1_hours?: { summary: { symbol_code: string } } } }
   const series = (forecast as { properties: { timeseries: Entry[] } }).properties.timeseries
   const hours = series.flatMap(({ time, data }) =>
-    data.next_1_hours ? [{ at: Date.parse(time), symbol: data.next_1_hours.summary.symbol_code, temperature: data.instant.details.air_temperature }] : [])
+    data.next_1_hours ? [{ at: Date.parse(time), symbol: data.next_1_hours.summary.symbol_code, temperature: data.instant.details.air_temperature, humidity: data.instant.details.relative_humidity ?? null }] : [])
   if (!hours.length) throw new Error('The forecast has no hours in it')
   return hours
 }
@@ -82,5 +82,5 @@ export async function weatherAt(place: Place, agent: string): Promise<Weather | 
   if (!hourAt(it.hours, Date.now())) await it.asking
   const now = new Date()
   const hour = now.getTime() - it.fetched < LONGEST ? hourAt(it.hours, now.getTime()) : null
-  return hour && { kind: kindOf(hour.symbol, isNight(place, now)), temperature: hour.temperature }
+  return hour && { kind: kindOf(hour.symbol, isNight(place, now)), temperature: hour.temperature, humidity: hour.humidity }
 }

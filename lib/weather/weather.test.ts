@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { hourAt, isNight, kindOf, readHours, weatherAt } from './forecast.ts'
-import { DEFAULT_WEATHER, PLACES, readPlace, readWeather } from './settings.ts'
+import { DEFAULT_WEATHER, NOTE_MAX, noteFor, PLACES, readNotes, readPlace, readWeather } from './settings.ts'
 
 const place = (name: string) => PLACES.find((p) => p.name === name)!
 
@@ -14,7 +14,7 @@ test('missing or damaged settings mean off', () => {
 })
 
 test('settings survive being saved', () => {
-  const settings = { enabled: true, place: place('Shimla') }
+  const settings = { enabled: true, place: place('Shimla'), notes: { rain: 'A note' } }
   assert.deepEqual(readWeather(JSON.stringify(settings)), settings)
 })
 
@@ -77,4 +77,20 @@ test('the service is asked once for many visitors, and a failure means no weathe
   assert.equal(await weatherAt(place('Delhi'), 'test'), null)
   assert.equal(await weatherAt(place('Delhi'), 'test'), null)
   assert.equal(fetched.mock.callCount(), 2) // waits before trying again
+})
+
+test('only notes with words in them are kept, and settings from before notes still work', () => {
+  assert.deepEqual(readNotes({ rain: '  A note ', mist: '   ', snow: 4, other: 'x', hot: 'h'.repeat(999) }), { rain: 'A note', hot: 'h'.repeat(NOTE_MAX) })
+  for (const none of [null, undefined, 'x', []]) assert.deepEqual(readNotes(none), {})
+  assert.deepEqual(readWeather(JSON.stringify({ enabled: true, place: place('Kochi') })), { enabled: true, place: place('Kochi'), notes: {} })
+})
+
+test('a very hot day has its own note, unless it is raining or nobody wrote one', () => {
+  const notes = { sunny: 'sun', rain: 'rain', hot: 'hot' }
+  assert.equal(noteFor(notes, 'sunny', 35), 'hot')
+  assert.equal(noteFor(notes, 'sunny', 34.9), 'sun')
+  assert.equal(noteFor(notes, 'sunny', null), 'sun')
+  assert.equal(noteFor(notes, 'rain', 36), 'rain')
+  assert.equal(noteFor({ sunny: 'sun' }, 'sunny', 40), 'sun')
+  assert.equal(noteFor(notes, 'mist', 20), null)
 })

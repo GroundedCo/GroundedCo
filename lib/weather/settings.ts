@@ -13,7 +13,33 @@ export function previewedKind(): Kind | null {
 }
 
 export interface Place { name: string; lat: number; lon: number }
-export interface WeatherSettings { enabled: boolean; place: Place }
+export interface WeatherSettings { enabled: boolean; place: Place; notes: Notes }
+
+/** What each weather means for the making, in the makers' own words. Very hot days can have a note of their own. */
+export const NOTE_KINDS = [...KINDS, 'hot'] as const
+export type NoteKind = (typeof NOTE_KINDS)[number]
+export type Notes = Partial<Record<NoteKind, string>>
+export const NOTE_MAX = 400
+export const HOT = 35 // °C
+
+/** The notes that have something in them. */
+export function readNotes(value: unknown): Notes {
+  const saved = (value ?? {}) as Record<string, unknown>
+  return Object.fromEntries(NOTE_KINDS.flatMap((k) => {
+    const note = saved[k]
+    const text = typeof note === 'string' ? note.trim().slice(0, NOTE_MAX) : ''
+    return text ? [[k, text]] : []
+  }))
+}
+
+/** The note for the weather now, or null if nobody has written one. */
+export function noteFor(notes: Notes, kind: Kind, temperature: number | null) {
+  const hot = temperature !== null && temperature >= HOT && (kind === 'sunny' || kind === 'cloudy')
+  return (hot && notes.hot) || notes[kind] || null
+}
+
+/** The weather as visitors see it. Temperature and humidity are null when they are not known. */
+export interface SiteWeather { kind: Kind; temperature: number | null; humidity: number | null; note: string | null }
 
 /** Towns to choose from in admin. Anywhere else is entered by its coordinates. */
 export const PLACES: readonly Place[] = ([
@@ -35,7 +61,7 @@ export const PLACES: readonly Place[] = ([
   ['Vijayawada', 16.51, 80.65], ['Visakhapatnam', 17.69, 83.22], ['Wayanad', 11.61, 76.08],
 ] as const).map(([name, lat, lon]) => ({ name, lat, lon }))
 
-export const DEFAULT_WEATHER: WeatherSettings = { enabled: false, place: PLACES.find((p) => p.name === 'Kochi')! }
+export const DEFAULT_WEATHER: WeatherSettings = { enabled: false, place: PLACES.find((p) => p.name === 'Kochi')!, notes: {} }
 
 /** A real spot on the globe, rounded to about a kilometre, which is all a forecast needs. Null if it is not one. */
 export function readPlace(value: unknown): Place | null {
@@ -50,7 +76,7 @@ export function readWeather(content: string | null | undefined): WeatherSettings
   try {
     const saved = JSON.parse(content || '{}') ?? {}
     const place = readPlace(saved.place)
-    return place ? { enabled: saved.enabled === true, place } : DEFAULT_WEATHER
+    return place ? { enabled: saved.enabled === true, place, notes: readNotes(saved.notes) } : DEFAULT_WEATHER
   } catch {
     return DEFAULT_WEATHER
   }

@@ -1,6 +1,7 @@
 import { getImageProps, type StaticImageData } from 'next/image'
 import Link from 'next/link'
 
+import { ABOUT_ANCHORS } from '@/lib/about-page'
 import groundTall from '@/public/images/hero-ground-tall.webp'
 import groundWide from '@/public/images/hero-ground-wide.webp'
 import overWide from '@/public/images/hero-over-wide.webp'
@@ -83,7 +84,7 @@ export default function HeroSection({ weather }: { weather: boolean }) {
               Bespoke rugs woven to measure in natural fibres by master artisans,
               anchoring a home with quiet permanence.
             </p>
-            <HeroWeather expected={weather} />
+            <HeroWeather expected={weather} making={`/about#${ABOUT_ANCHORS.making}`} />
           </div>
 
           {/* One button, one quiet link. On phones the button sits on the right, under the thumb */}

@@ -1,0 +1,72 @@
+/* The mascot out in the weather (WeatherScene.tsx). It lives in a closed popover, so nothing runs until the card opens. */
+.scene {
+  --sky: #efcf83, #f6e3ab;
+  --hill: #ccd5ae;
+  --ground: #a3b18a;
+  --cloud: #fffdf3;
+  background: linear-gradient(var(--sky)) no-repeat, var(--ground);
+  background-size: 100% 12.5rem;
+  /* The card melts into the sky: 4rem of open sky above the picture, eased so neither end shows a line */
+  padding-top: 4rem;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.08) 0.9rem, rgb(0 0 0 / 0.3) 1.9rem, rgb(0 0 0 / 0.62) 2.9rem, rgb(0 0 0 / 0.88) 3.9rem, #000 4.9rem);
+}
+.scene[data-kind='cloudy'] { --sky: #ccd6c8, #e6ebd8; }
+.scene[data-kind='mist'] { --sky: #d3dad0, #e9ece0; --hill: #c2ccb4; }
+.scene[data-kind='rain'] { --sky: #8fa49a, #b9c6b8; --hill: #93a587; --ground: #75896a; --cloud: #dbe2d8; }
+.scene[data-kind='storm'] { --sky: #4f665d, #83978b; --hill: #6d8269; --ground: #566b50; --cloud: #a9b6ad; }
+.scene[data-kind='snow'] { --sky: #b7c8c6, #dbe4df; --hill: #e6ebe4; --ground: #f7f3ec; }
+.scene[data-kind='night'] { --sky: #8fb08c, #4f7f62 18%, #134a35 38%, #08331f 60%, #0e5039; --hill: #0b4631; --ground: #07382a; }
+
+.scene g,
+.scene path,
+.scene circle,
+.scene rect { transform-box: fill-box; }
+
+.breathe { transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+.look { transform-origin: 50% 100%; animation: look 9s ease-in-out infinite; }
+.blink { transform-origin: 50% 50%; animation: blink 4.6s linear infinite; }
+.ear { transform-origin: 0% 50%; animation: ear 5.8s ease-in-out infinite; }
+.tail { transform-origin: 100% 50%; animation: tail 6.4s ease-in-out infinite; }
+.rug { transform-origin: 50% 0%; animation: rug 4.8s ease-in-out infinite; }
+.umbrella { transform-origin: 50% 100%; animation: umbrella 4s ease-in-out infinite; }
+.sun { transform-origin: 50% 50%; animation: sun 5s ease-in-out infinite; }
+.drift { animation: drift 16s ease-in-out infinite alternate; }
+.star { animation: star 3.8s ease-in-out infinite; }
+.firefly { animation: firefly 6s ease-in-out infinite; }
+.drop { animation: drop 1.6s linear infinite; }
+.flake { animation: flake 9s linear infinite; }
+.mist { animation: mist 11s ease-in-out infinite alternate; }
+.flash { opacity: 0; animation: flash 8s linear 1.5s infinite; }
+
+@keyframes breathe { 50% { transform: scale(1.012, 1.035); } }
+@keyframes look {
+  0%, 30%, 100% { transform: none; }
+  38%, 58% { transform: translateX(2px) rotate(7deg); }
+  68%, 88% { transform: translateX(-1px) rotate(-5deg); }
+}
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.08); } }
+@keyframes ear { 0%, 78%, 90%, 100% { transform: none; } 82%, 87% { transform: rotate(-16deg); } }
+@keyframes tail { 0%, 60%, 80%, 100% { transform: none; } 65%, 75% { transform: rotate(14deg); } 70% { transform: rotate(-10deg); } }
+@keyframes rug { 0%, 100% { transform: skewX(-2deg); } 50% { transform: skewX(3deg); } }
+@keyframes umbrella { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes sun { 50% { transform: scale(1.06); } }
+@keyframes drift { from { transform: translateX(-10px); } to { transform: translateX(16px); } }
+@keyframes star { 50% { opacity: 0.25; } }
+@keyframes firefly {
+  0%, 100% { transform: none; opacity: 0.15; }
+  35% { transform: translate(7px, -9px); opacity: 1; }
+  70% { transform: translate(-5px, -4px); opacity: 0.5; }
+}
+@keyframes drop { to { transform: translate(-32px, 170px); } }
+@keyframes flake { 50% { transform: translate(8px, 90px); } to { transform: translate(-2px, 180px); } }
+@keyframes mist { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+@keyframes flash { 0%, 3%, 6%, 100% { opacity: 0; } 1.5% { opacity: 0.26; } 4.5% { opacity: 0.14; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * { animation: none; }
+  .drop { transform: translate(-18px, 98px); }
+  .drop:nth-of-type(even) { transform: translate(-24px, 128px); }
+  .flake { transform: translateY(104px); }
+  .flake:nth-of-type(even) { transform: translateY(140px); }
+}
