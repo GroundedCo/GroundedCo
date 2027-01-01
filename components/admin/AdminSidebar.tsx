@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import {
   ArrowUpRight,
   Brush,
+  CloudSun,
   DraftingCompass,
   FileText,
   GalleryHorizontalEnd,
@@ -54,6 +55,7 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/carousel', label: 'Carousel', icon: GalleryHorizontalEnd },
       { href: '/admin/pages', label: 'Pages', icon: FileText },
+      { href: '/admin/weather', label: 'Weather', icon: CloudSun },
       { href: '/admin/snowfall', label: 'Snowfall', icon: Snowflake },
       { href: '/admin/users', label: 'Users', icon: UsersRound },
     ],

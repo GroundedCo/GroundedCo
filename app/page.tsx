@@ -8,6 +8,7 @@ import SubFooter        from '@/components/SubFooter'
 import SiteDock         from '@/components/SiteDock'
 import JsonLd           from '@/components/JsonLd'
 import { getAboutDoc } from '@/lib/about-page'
+import { isWeatherOn } from '@/lib/weather/current'
 import { pageMetadata, SITE_DESCRIPTION, SITE_JSON_LD, SITE_TITLE } from '@/lib/seo'
 import {
   getCarouselProducts,
@@ -27,6 +28,7 @@ export default async function Home() {
   let featuredProducts: FeaturedProduct[] = FALLBACK_FEATURED
 
   const about = getAboutDoc() // never throws; falls back to the stand-in artwork
+  const weather = isWeatherOn() // never throws
 
   try {
     const [carousel, featured] = await Promise.all([
@@ -46,7 +48,7 @@ export default async function Home() {
       <Preloader />
       <JsonLd data={SITE_JSON_LD} />
       <SiteDock />
-      <HeroSection />
+      <HeroSection weather={await weather} />
       <InfiniteCarousel products={carouselProducts} />
       <VanyaSection />
       <StorySection rootsImage={(await about).banner} />

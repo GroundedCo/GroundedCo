@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import type { Amount, Speed } from '@/lib/snow/settings'
+import { previewedKind } from '@/lib/weather/settings'
 
 type Snow = { amount: Amount; speed: Speed }
 
@@ -47,7 +48,7 @@ export default function Snowfall() {
   const [snow, setSnow] = useState<Snow | null>(null)
 
   useEffect(() => {
-    if (inAdmin) return
+    if (inAdmin || previewedKind()) return
     const leaving = new AbortController()
     fetch('/api/snowfall', { signal: leaving.signal })
       .then((r) => r.json())

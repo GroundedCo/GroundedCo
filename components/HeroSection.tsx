@@ -6,6 +6,7 @@ import groundWide from '@/public/images/hero-ground-wide.webp'
 import overWide from '@/public/images/hero-over-wide.webp'
 
 import AnimatedTextCycle from './AnimatedTextCycle'
+import HeroWeather from './HeroWeather'
 import { RevealText } from './RevealText'
 
 const heroAlt =
@@ -43,7 +44,7 @@ function Layer({ wide, tall, alt }: { wide: StaticImageData; tall?: StaticImageD
  * On upright screens the wordmark is the foundation instead: the green base rises
  * into the letters, and the rug lies behind them.
  */
-export default function HeroSection() {
+export default function HeroSection({ weather }: { weather: boolean }) {
   return (
     <section className="relative flex h-[calc(100svh+env(safe-area-max-inset-bottom,0px))] min-h-[560px] w-full flex-col overflow-hidden bg-forest font-[family-name:var(--font-hind-siliguri)]">
       {/* The page's heading for search and screen readers; the letters below are its visual form */}
@@ -82,6 +83,7 @@ export default function HeroSection() {
               Bespoke rugs woven to measure in natural fibres by master artisans,
               anchoring a home with quiet permanence.
             </p>
+            <HeroWeather expected={weather} />
           </div>
 
           {/* One button, one quiet link. On phones the button sits on the right, under the thumb */}

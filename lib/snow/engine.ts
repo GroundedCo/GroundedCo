@@ -1,3 +1,4 @@
+import { findLedges, letterShape, LETTERS } from './ledges.ts'
 import { BARE, breakUp, COLUMN, deepest, land, makePile, pileOnShape, settle, type Clump, type Pile } from './pile.ts'
 import type { Amount, Speed } from './settings.ts'
 
@@ -10,15 +11,10 @@ import type { Amount, Speed } from './settings.ts'
 const FLAKES: Record<Amount, number> = { light: 45, medium: 80, heavy: 150 } // on a 1440 × 900 window
 const FALL: Record<Speed, number> = { slow: 26, normal: 42, fast: 72 } // px a second
 const GRAVITY = 1100
-const MAX_LEDGES = 24
 const SCAN_MS = 600
 /** How much snow a flake adds, against its own size: a real flake would take an hour to cover a button */
 const GENEROUS = 10
 const SHADE = 'rgba(1, 71, 46, 0.34)' // keeps white readable on cream
-
-/** Big letters that hold snow along their own outline */
-const LETTERS = '[data-snow-word] .font-display'
-const CANDIDATES = LETTERS + ', a[href], button, [role="button"], [data-snow-ledge]'
 
 interface Flake { x: number; y: number; r: number; fall: number; sway: number; phase: number; alpha: number; lands: boolean }
 interface Ledge { el: HTMLElement; x: number; y: number; w: number; h: number; pile: Pile; bareUntil: number }
@@ -32,44 +28,6 @@ export interface SnowOptions {
   root?: Document | HTMLElement
   /** Begin with some snow already on the buttons, 0 to 1 */
   settled?: number
-}
-
-/** How solid a computed colour is, from 0 to 1. */
-function solidity(colour: string) {
-  if (colour === 'transparent') return 0
-  const alpha = colour.match(/\/\s*([\d.]+)(%?)\s*\)$/) ?? colour.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)(%?)\)$/)
-  return alpha ? Number(alpha[1]) / (alpha[2] ? 100 : 1) : 1
-}
-
-/** A button by its looks: filled or outlined, and button-sized. Text links, icons and photo cards are not. */
-function looksLikeButton(el: HTMLElement, box: DOMRect) {
-  if (box.width < 72 || box.width > 760 || box.height < 26 || box.height > 100) return false
-  if (el.hasAttribute('data-snow-ledge')) return true
-  if (el.closest('[data-site-dock]')) return false // the menu's pill holds the snow, not each item in it
-  const style = getComputedStyle(el)
-  if (solidity(style.backgroundColor) > 0.35) return true
-  return parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderLeftWidth) > 0 && solidity(style.borderTopColor) > 0.2
-}
-
-/** How far down the top of a letter is, column by column, read from the letter as it is really drawn. */
-function letterTop(el: HTMLElement, box: DOMRect) {
-  const SCALE = 2
-  const drawn = document.createElement('canvas')
-  drawn.width = Math.ceil(box.width * SCALE)
-  drawn.height = Math.ceil(box.height * SCALE)
-  const c = drawn.getContext('2d', { willReadFrequently: true })!
-  const { fontWeight, fontSize, fontFamily } = getComputedStyle(el)
-  c.scale(SCALE, SCALE)
-  c.font = `${fontWeight} ${fontSize} ${fontFamily}`
-  const letter = el.textContent?.trim()[0] ?? ''
-  const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = c.measureText(letter)
-  c.fillText(letter, 0, (box.height - up - down) / 2 + up)
-  const { data, width, height } = c.getImageData(0, 0, drawn.width, drawn.height)
-  return Array.from({ length: Math.ceil(box.width / COLUMN) }, (_, i) => {
-    const x = Math.min(width - 1, Math.round((i + 0.5) * COLUMN * SCALE))
-    for (let y = 0; y < height; y++) if (data[(y * width + x) * 4 + 3] > 127) return y / SCALE
-    return Infinity
-  })
 }
 
 function flakePicture() {
@@ -144,7 +102,7 @@ export function startSnow(canvas: HTMLCanvasElement, { amount, speed, root = doc
   }
 
   const pileFor = (el: HTMLElement, box: DOMRect) => {
-    if (el.matches(LETTERS)) return pileOnShape(letterTop(el, box), Math.min(13, Math.max(5, box.height * 0.034)))
+    if (el.matches(LETTERS)) return pileOnShape(letterShape(el, box).top, Math.min(13, Math.max(5, box.height * 0.034)))
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, box.height / 2, box.width / 2)
     return makePile(box.width, radius, Math.min(9, Math.max(5, box.height * 0.16)))
   }
@@ -152,17 +110,9 @@ export function startSnow(canvas: HTMLCanvasElement, { amount, speed, root = doc
   /** Buttons on screen that nothing is covering. */
   const scan = () => {
     const found: Ledge[] = []
-    for (const el of root.querySelectorAll<HTMLElement>(CANDIDATES)) {
-      if (found.length >= MAX_LEDGES) break
-      const box = el.getBoundingClientRect()
+    for (const { el, box } of findLedges(root, { left, top, width, height })) {
       const x = box.left - left
       const y = box.top - top
-      if (y < 4 || y > height || x + box.width < 0 || x > width) continue
-      if (el.matches(LETTERS) ? !box.width || document.fonts.status !== 'loaded' : !looksLikeButton(el, box)) continue
-      if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
-      const over = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(8, box.height / 2))
-      if (!over || !(el.contains(over) || over.contains(el))) continue
-
       const known = ledges.find((l) => l.el === el)
       if (known && Math.abs(known.pile.width - box.width) < COLUMN) {
         found.push(known)

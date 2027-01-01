@@ -161,6 +161,7 @@ export const RUGS = {
   art: { motif: 'comb', ground: DYE.clay, dyes: [DYE.cream, DYE.ochre, DYE.maroon] },
   carousel: { motif: 'zigzag', ground: DYE.walnut, dyes: [DYE.cream, DYE.ochre, DYE.sage] },
   pages: { motif: 'gate', ground: DYE.ochre, dyes: [DYE.forest, DYE.maroon, DYE.cream] },
+  weather: { motif: 'steps', ground: DYE.forest, dyes: [DYE.sage, DYE.cream, DYE.ochre] },
   snowfall: { motif: 'star', ground: DYE.indigo, dyes: [DYE.cream, DYE.sage, DYE.cream] },
   users: { motif: 'braid', ground: DYE.moss, dyes: [DYE.maroon, DYE.forest, DYE.cream] },
 } as const satisfies Record<string, { motif: MotifName; ground: string; dyes: Dyes }>

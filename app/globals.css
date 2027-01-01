@@ -211,6 +211,28 @@
   }
 }
 
+/* ─── Weather over the home hero (components/Weather.tsx) ── */
+.hero-stage {
+  transition: filter 1.4s ease;
+}
+
+[data-weather='sunny'] .hero-stage { filter: brightness(1.08) saturate(1.12) sepia(0.06); }
+[data-weather='cloudy'] .hero-stage { filter: brightness(0.97) saturate(0.85); }
+[data-weather='rain'] .hero-stage { filter: brightness(0.8) saturate(0.82); }
+[data-weather='storm'] .hero-stage { filter: brightness(0.62) saturate(0.72); }
+[data-weather='mist'] .hero-stage { filter: saturate(0.75); }
+[data-weather='night'] .hero-stage { filter: brightness(0.52) saturate(0.5); }
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  filter: blur(3.5px);
+}
+
 /* ─── Studio opening ────────────────────────────────── */
 /* The home page's pasture with the chosen rug lying on it. Upright, the two
    lines of the headline fill the width above a rug lying lengthways. */

@@ -6,6 +6,7 @@ import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/seo'
 import ClarityAnalytics from '@/components/ClarityAnalytics'
 import ScrollMemory from '@/components/ScrollMemory'
 import Snowfall from '@/components/Snowfall'
+import Weather from '@/components/Weather'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -56,6 +57,7 @@ export default function RootLayout({
         <ClarityAnalytics />
         <ScrollMemory />
         <Snowfall />
+        <Weather />
       </body>
     </html>
   )
